@@ -7,23 +7,13 @@
 
 import Foundation
 
-/// 書體分類。
-enum ScriptStyle: String, CaseIterable, Identifiable {
-    case seal = "篆書"
-    case clerical = "隸書"
-    case cursive = "草書"
-    case regular = "楷書"
-    case running = "行書"
-
-    var id: String { rawValue }
-}
-
 /// 某個字的一種字形。
 struct Glyph: Identifiable, Hashable {
     let character: String
-    let category: ScriptStyle
+    /// 書體，例如「小篆」。
+    let category: String
     let fontName: String
-    /// 字帖圖片；nil 時以宋體字代替。
+    /// 字帖圖片。
     let imageURL: URL?
 
     /// 同一個字之內不重複。

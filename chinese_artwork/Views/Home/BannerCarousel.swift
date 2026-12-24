@@ -66,7 +66,7 @@ struct BannerCarousel: View {
 }
 
 private struct BannerSlide: View {
-    @Environment(AppRouter.self) private var router
+    @Environment(ContentStore.self) private var content
     let banner: Banner
 
     var body: some View {
@@ -87,25 +87,24 @@ private struct BannerSlide: View {
                 startPoint: .bottom, endPoint: .top
             )
         }
+        .background {
+            RemoteImage(url: banner.imageURL) { Color.clear }
+                .accessibilityHidden(true)
+        }
+        .clipped()
     }
 
     @ViewBuilder
     private var button: some View {
-        switch banner.destination {
-        case .article(let id, let collection):
-            if let article = Article.samples.first(where: { $0.id == id }) {
-                NavigationLink(value: Route.article(article, collection)) { buttonLabel }
-                    .buttonStyle(.plain)
-            }
-        case .artworks:
-            Button { router.showArtworks() } label: { buttonLabel }
+        if let article = content.articles.value?.first(where: { $0.id == banner.newsID }) {
+            NavigationLink(value: Route.article(article, .news)) { buttonLabel }
                 .buttonStyle(.plain)
         }
     }
 
     private var buttonLabel: some View {
         HStack(spacing: 6) {
-            Text(banner.buttonText)
+            Text(banner.buttonText ?? "了解更多")
             Image(systemName: "arrow.right").imageScale(.small)
         }
         .font(.callout.weight(.semibold))

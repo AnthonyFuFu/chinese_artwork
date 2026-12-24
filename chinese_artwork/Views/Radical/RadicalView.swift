@@ -8,20 +8,39 @@
 import SwiftUI
 
 struct RadicalView: View {
+    @Environment(ContentStore.self) private var content
+
+    var body: some View {
+        if let index = content.radicals.value {
+            RadicalBrowser(radicalIndex: index)
+        } else {
+            LoadStateView(remote: content.radicals)
+                .frame(maxHeight: .infinity)
+        }
+    }
+}
+
+private struct RadicalBrowser: View {
     @Environment(\.palette) private var palette
     @Environment(CharacterStore.self) private var store
 
+    let radicalIndex: RadicalIndex
+
     /// 篩選的筆畫數，nil 為全部。
     @State private var strokes: Int?
-    @State private var selected = RadicalRepository.radical(containing: "水") ?? RadicalRepository.radicals[0]
+    @State private var selectedID = "水"
     @State private var lookup = ""
     @State private var lookupMissed = false
     @State private var isWide = false
 
     private static let detailID = "detail"
 
+    private var selected: Radical? {
+        radicalIndex.radicals.first { $0.id == selectedID }
+    }
+
     private var visibleGroups: [RadicalStrokeGroup] {
-        RadicalRepository.strokeGroups.filter { strokes == nil || $0.strokes == strokes }
+        radicalIndex.strokeGroups.filter { strokes == nil || $0.strokes == strokes }
     }
 
     var body: some View {
@@ -31,17 +50,17 @@ struct RadicalView: View {
                     PageTitle(title: "部首檢字", description: "選部首、點字，收集好要寫的字，再一次帶到字典挑字形。")
                     Section {
                         if lookupMissed {
-                            Text("常用字裡查不到這個字，請改用筆畫找部首。")
+                            Text("字典裡查不到這個字，請改用筆畫找部首。")
                                 .font(.subheadline)
                                 .foregroundStyle(palette.seal)
                         }
                         if isWide {
                             HStack(alignment: .top, spacing: 32) {
                                 index(proxy)
-                                detail.frame(width: 380)
+                                if let selected { detail(selected).frame(width: 380) }
                             }
                         } else {
-                            detail
+                            if let selected { detail(selected) }
                             index(proxy)
                         }
                     } header: {
@@ -74,7 +93,7 @@ struct RadicalView: View {
             ScrollView(.horizontal) {
                 HStack(spacing: 2) {
                     strokeButton("全部", value: nil)
-                    ForEach(RadicalRepository.strokeGroups) { group in
+                    ForEach(radicalIndex.strokeGroups) { group in
                         strokeButton("\(group.strokes)", value: group.strokes)
                             .accessibilityLabel(group.label)
                     }
@@ -107,7 +126,7 @@ struct RadicalView: View {
             lookupMissed = false
             return
         }
-        let found = RadicalRepository.radical(containing: character)
+        let found = radicalIndex.radical(containing: character)
         lookupMissed = found == nil
         if let found {
             strokes = nil
@@ -135,7 +154,7 @@ struct RadicalView: View {
     }
 
     private func radicalButton(_ radical: Radical, _ proxy: ScrollViewProxy) -> some View {
-        let isActive = radical.id == selected.id
+        let isActive = radical.id == selectedID
         return Button { select(radical, proxy) } label: {
             Text(radical.radical)
                 .font(.brushFixed(size: 26))
@@ -156,16 +175,16 @@ struct RadicalView: View {
     }
 
     private func select(_ radical: Radical, _ proxy: ScrollViewProxy) {
-        selected = radical
+        selectedID = radical.id
         // 窄螢幕時字表排在部首表上方，捲過去才看得到結果；錨點留出固定搜尋列的高度
         if !isWide {
             withAnimation { proxy.scrollTo(Self.detailID, anchor: UnitPoint(x: 0.5, y: 0.35)) }
         }
     }
 
-    // MARK: - 所屬常用字
+    // MARK: - 所屬的字
 
-    private var detail: some View {
+    private func detail(_ selected: Radical) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 16) {
                 CharacterTile(character: selected.radical, size: 76)
@@ -174,7 +193,7 @@ struct RadicalView: View {
                         .font(.brush(size: 21, relativeTo: .title3))
                         .foregroundStyle(palette.ink)
                         .accessibilityAddTraits(.isHeader)
-                    Text("\(selected.strokes) 畫・\(selected.count) 個常用字")
+                    Text("\(selected.strokes) 畫・\(selected.count) 個字")
                         .font(.subheadline)
                         .foregroundStyle(palette.ink3)
                     if !selected.variants.isEmpty {
@@ -189,7 +208,7 @@ struct RadicalView: View {
             Divider().overlay(palette.hairline)
 
             ScrollView {
-                characterGroups.padding(.horizontal, 16).padding(.bottom, 20)
+                characterGroups(of: selected).padding(.horizontal, 16).padding(.bottom, 20)
             }
             .id(selected.id) // 換部首時回到最上方
             .frame(height: isWide ? 480 : 260)
@@ -198,11 +217,11 @@ struct RadicalView: View {
         .id(Self.detailID)
     }
 
-    private var characterGroups: some View {
+    private func characterGroups(of selected: Radical) -> some View {
         let picked = Set(store.characters)
         return LazyVStack(alignment: .leading, spacing: 4) {
             if selected.groups.isEmpty {
-                Text("這個部首沒有常用字。")
+                Text("字典還沒有收錄這個部首的字。")
                     .font(.subheadline)
                     .foregroundStyle(palette.ink3)
                     .padding(.top, 24)
@@ -269,7 +288,7 @@ private struct PickedTray: View {
                 }
                 .defaultScrollAnchor(.trailing, for: .sizeChanges) // 新加入的字保持可見
                 .scrollIndicators(.hidden)
-                Button("查 \(characters.count) 個字的字形") { router.tab = .dictionary }
+                Button("查 \(characters.count) 個字的字形") { router.showDictionary() }
                     .buttonStyle(SealButtonStyle(height: 46, padding: 16))
                     .fixedSize()
             }

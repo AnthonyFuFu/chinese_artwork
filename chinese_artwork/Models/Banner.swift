@@ -2,22 +2,25 @@
 //  Banner.swift
 //  chinese_artwork
 //
-//  首頁輪播。
+//  首頁輪播；按鈕連往對應的最新消息。
 //
 
 import Foundation
 
-struct Banner: Identifiable, Hashable {
-    /// 按鈕要帶使用者去的地方。
-    enum Destination: Hashable {
-        case article(id: String, collection: ArticleCollection)
-        case artworks
+struct Banner: Decodable, Identifiable, Hashable {
+    let id: Int
+    let newsID: Int
+    let title: String
+    let subtitle: String?
+    let description: String?
+    let imagePath: String?
+    let buttonText: String?
+
+    private enum CodingKeys: String, CodingKey {
+        case id, title, subtitle, description, buttonText
+        case newsID = "newsId"
+        case imagePath = "imageUrl"
     }
 
-    let id: String
-    let title: String
-    let subtitle: String
-    let description: String
-    let buttonText: String
-    let destination: Destination
+    var imageURL: URL? { APIClient.imageURL(imagePath) }
 }

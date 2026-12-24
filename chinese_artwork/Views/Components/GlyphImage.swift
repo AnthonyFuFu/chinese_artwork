@@ -2,7 +2,7 @@
 //  GlyphImage.swift
 //  chinese_artwork
 //
-//  字帖上的一個字：有圖片就顯示圖片，沒有則以宋體字代替。
+//  字帖上的一個字；圖片讀不到時以淡色的宋體字提示是哪個字。
 //
 
 import SwiftUI
@@ -12,19 +12,13 @@ struct GlyphImage: View {
     let size: CGFloat
 
     var body: some View {
-        Group {
-            if let url = glyph.imageURL {
-                AsyncImage(url: url) { phase in
-                    if let image = phase.image {
-                        image.resizable().scaledToFit().blendMode(.multiply)
-                    } else if phase.error != nil {
-                        fallback
-                    } else {
-                        ProgressView()
-                    }
-                }
-            } else {
+        AsyncImage(url: glyph.imageURL) { phase in
+            if let image = phase.image {
+                image.resizable().scaledToFit().blendMode(.multiply)
+            } else if phase.error != nil {
                 fallback
+            } else {
+                ProgressView()
             }
         }
         .frame(width: size, height: size)
@@ -35,7 +29,7 @@ struct GlyphImage: View {
     private var fallback: some View {
         Text(glyph.character)
             .font(.brushFixed(size: size * 0.8))
-            .foregroundStyle(Pigment.ink)
+            .foregroundStyle(Pigment.ink.opacity(0.2))
             .fixedSize()
     }
 }

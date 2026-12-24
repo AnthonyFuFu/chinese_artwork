@@ -28,10 +28,10 @@ struct ContentView: View {
                 PageStack { ArtworkListView().pageChrome() }
             }
             Tab("字典", systemImage: "character.book.closed", value: AppTab.dictionary) {
-                PageStack { DictionaryView() }
+                PageStack { DictionaryTab() }
             }
-            Tab("部首", systemImage: "square.grid.3x3", value: AppTab.radicals) {
-                PageStack { RadicalView().pageChrome() }
+            Tab("搜尋", systemImage: "magnifyingglass", value: AppTab.search, role: .search) {
+                PageStack { SearchView().pageChrome() }
             }
         }
         .environment(\.palette, palette)
@@ -47,6 +47,7 @@ struct ContentView: View {
     ContentView()
         .environment(ThemeStore())
         .environment(AccountStore())
+        .environment(ContentStore())
         .environment(CharacterStore())
         .environment(ChatStore())
         .environment(AppRouter())

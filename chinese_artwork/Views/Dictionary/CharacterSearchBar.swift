@@ -10,6 +10,7 @@ import SwiftUI
 struct CharacterSearchBar: View {
     @Environment(\.palette) private var palette
     @Environment(CharacterStore.self) private var store
+    @Environment(ContentStore.self) private var content
 
     /// 按下「查字」才送出，輸入法選字途中不會一直換結果。
     @State private var draft = ""
@@ -34,10 +35,11 @@ struct CharacterSearchBar: View {
 
             ScrollView(.horizontal) {
                 HStack(spacing: 4) {
-                    ForEach(ScriptStyle.allCases) { chip($0) }
+                    ForEach(content.scriptStyles.value ?? [], id: \.self) { chip($0) }
                 }
             }
             .scrollIndicators(.hidden)
+            .onAppear { content.scriptStyles.load() }
         }
         .padding(8)
         .glassPanel(in: .rect(cornerRadius: Radius.xl, style: .continuous))
@@ -49,14 +51,14 @@ struct CharacterSearchBar: View {
         isFocused = false
     }
 
-    private func chip(_ style: ScriptStyle) -> some View {
+    private func chip(_ style: String) -> some View {
         let isOn = store.categories.contains(style)
         return Button {
             withAnimation(.snappy) { store.toggle(style) }
         } label: {
             HStack(spacing: 4) {
                 if isOn { Image(systemName: "checkmark").font(.caption.weight(.bold)) }
-                Text(style.rawValue).font(.brush(size: 15, relativeTo: .subheadline))
+                Text(style).font(.brush(size: 15, relativeTo: .subheadline))
             }
             .foregroundStyle(isOn ? palette.onSeal : palette.ink2)
             .padding(.horizontal, 12)

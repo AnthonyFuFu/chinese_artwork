@@ -2,27 +2,19 @@
 //  Radical.swift
 //  chinese_artwork
 //
-//  康熙部首與所屬常用字。
+//  康熙部首與字典收錄的所屬字。
 //
 
 import Foundation
 
 struct Radical: Decodable, Identifiable, Hashable {
-    /// 同一「部首外筆畫數」的常用字。
+    /// 同一「部首外筆畫數」的字。
     struct Group: Decodable, Hashable, Identifiable {
         let strokes: Int
         let characters: [String]
 
         var id: Int { strokes }
         var label: String { strokes == 0 ? "部首本字" : "加 \(strokes) 畫" }
-
-        private enum CodingKeys: CodingKey { case strokes, characters }
-
-        init(from decoder: Decoder) throws {
-            let container = try decoder.container(keyedBy: CodingKeys.self)
-            strokes = try container.decode(Int.self, forKey: .strokes)
-            characters = try container.decode(String.self, forKey: .characters).map(String.init)
-        }
     }
 
     let radical: String
@@ -52,5 +44,23 @@ struct RadicalStrokeGroup: Identifiable {
     var label: String {
         let digits = ["", "一", "二", "三", "四", "五", "六", "七", "八", "九"]
         return (strokes >= 10 ? "十" : "") + digits[strokes % 10] + "畫"
+    }
+}
+
+/// 214 部首，依筆畫分組並可反查；後端已按康熙部首順序排列。
+struct RadicalIndex {
+    let radicals: [Radical]
+    let strokeGroups: [RadicalStrokeGroup]
+
+    init(radicals: [Radical]) {
+        self.radicals = radicals
+        strokeGroups = Dictionary(grouping: radicals, by: \.strokes)
+            .map { RadicalStrokeGroup(strokes: $0.key, radicals: $0.value) }
+            .sorted { $0.strokes < $1.strokes }
+    }
+
+    /// 反查一個字的部首。
+    func radical(containing character: String) -> Radical? {
+        radicals.first { $0.contains(character) }
     }
 }

@@ -1,0 +1,57 @@
+//
+//  ContentStore.swift
+//  chinese_artwork
+//
+//  從後端載入的內容，各頁共用；每一份只載入一次，失敗可重試。
+//
+
+import Foundation
+import Observation
+
+/// 一份後端資料與它的載入狀態。
+@Observable
+final class Remote<Value> {
+    private(set) var value: Value?
+    private(set) var hasFailed = false
+
+    @ObservationIgnored private var isLoading = false
+    @ObservationIgnored private let fetch: () async throws -> Value
+
+    init(_ fetch: @escaping () async throws -> Value) {
+        self.fetch = fetch
+    }
+
+    /// 尚未載入時才會連線；不隨畫面消失而取消，切換分頁不會中斷。
+    func load() {
+        guard value == nil, !isLoading else { return }
+        isLoading = true
+        hasFailed = false
+        Task {
+            do {
+                value = try await fetch()
+            } catch {
+                hasFailed = true
+            }
+            isLoading = false
+        }
+    }
+}
+
+@Observable
+final class ContentStore {
+    let articles = Remote<[Article]> { try await APIClient.get("news") }
+    let banners = Remote<[Banner]> { try await APIClient.get("news/banners") }
+    let artists = Remote<[Artist]> { try await APIClient.get("famousArtist") }
+    let artworks = Remote<[Artwork]> { try await APIClient.get("famousArtwork") }
+    let dynasties = Remote<[Dynasty]> { try await APIClient.get("poetry") }
+    /// 字典收錄的書體。
+    let scriptStyles = Remote<[String]> { try await APIClient.get("dictionary/styles") }
+    let radicals = Remote<RadicalIndex> { RadicalIndex(radicals: try await APIClient.get("dictionary/radicals")) }
+
+    /// 有作品的分類，順序依作品出現的先後。
+    var artworkCategories: [ArtworkCategory] {
+        (artworks.value ?? []).map(\.category).reduce(into: []) { result, category in
+            if !result.contains(category) { result.append(category) }
+        }
+    }
+}

@@ -9,9 +9,10 @@ import SwiftUI
 
 struct ArtworkListView: View {
     @Environment(AppRouter.self) private var router
+    @Environment(ContentStore.self) private var content
 
     private var artworks: [Artwork] {
-        Artwork.samples.filter { router.artworkCategory == nil || $0.category == router.artworkCategory }
+        (content.artworks.value ?? []).filter { router.artworkCategory == nil || $0.category == router.artworkCategory }
     }
 
     var body: some View {
@@ -27,8 +28,9 @@ struct ArtworkListView: View {
                 )
                 VStack(alignment: .leading, spacing: 0) {
                     SectionHead(eyebrow: "COLLECTION", title: "作品") {
-                        FilterTabs(options: ArtworkCategory.allCases, label: \.label, selection: $router.artworkCategory)
+                        FilterTabs(options: content.artworkCategories, label: \.label, selection: $router.artworkCategory)
                     }
+                    LoadStateView(remote: content.artworks)
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 260), spacing: 16)], spacing: 16) {
                         ForEach(artworks) { ArtworkCard(artwork: $0) }
                     }
@@ -41,7 +43,7 @@ struct ArtworkListView: View {
     }
 }
 
-private struct ArtworkCard: View {
+struct ArtworkCard: View {
     @Environment(\.palette) private var palette
     let artwork: Artwork
 
@@ -49,13 +51,17 @@ private struct ArtworkCard: View {
         VStack(alignment: .leading, spacing: 0) {
             LinearGradient(colors: coverColors, startPoint: .topLeading, endPoint: .bottomTrailing)
                 .aspectRatio(1, contentMode: .fit)
-                .overlay { TitleSlip(title: artwork.title).accessibilityHidden(true) }
+                .overlay {
+                    RemoteImage(url: artwork.imageURL) { TitleSlip(title: artwork.title) }
+                        .accessibilityHidden(true)
+                }
+                .clipped()
                 .overlay(alignment: .topLeading) {
                     TagLabel(text: artwork.category.label, isOnImage: true).padding(12)
                 }
 
             VStack(alignment: .leading, spacing: 0) {
-                Text(artwork.era)
+                Text(artwork.era ?? "")
                     .font(.caption.weight(.medium))
                     .foregroundStyle(palette.ink3)
                 Text(artwork.title)
@@ -66,7 +72,7 @@ private struct ArtworkCard: View {
                     .font(.subheadline)
                     .foregroundStyle(palette.ink2)
                     .padding(.top, 2)
-                Text("\(artwork.medium)\n\(artwork.collection)藏")
+                Text(artwork.details)
                     .font(.subheadline)
                     .lineSpacing(4)
                     .foregroundStyle(palette.ink3)
@@ -80,11 +86,12 @@ private struct ArtworkCard: View {
     }
 
     private var coverColors: [Color] {
-        switch artwork.category {
-        case .painting: [Color(hex: 0x4a5560), Color(hex: 0x232a31)] // 黛
-        case .calligraphy: [Color(hex: 0x3a332d), Color(hex: 0x171310)] // 墨
-        case .ceramics: [Color(hex: 0x9dbbb0), Color(hex: 0x5f877a)] // 青瓷
-        case .sculpture: [Color(hex: 0xb98f4d), Color(hex: 0x7a5826)] // 木
+        switch artwork.categoryCode {
+        case "calligraphy": [Color(hex: 0x3a332d), Color(hex: 0x171310)] // 墨
+        case "seal": [Color(hex: 0xa5402f), Color(hex: 0x6b2219)] // 朱砂
+        case "ceramics": [Color(hex: 0x9dbbb0), Color(hex: 0x5f877a)] // 青瓷
+        case "sculpture": [Color(hex: 0xb98f4d), Color(hex: 0x7a5826)] // 木
+        default: [Color(hex: 0x4a5560), Color(hex: 0x232a31)] // 繪畫：黛
         }
     }
 }

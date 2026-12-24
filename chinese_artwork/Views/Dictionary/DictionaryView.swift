@@ -26,8 +26,12 @@ struct DictionaryView: View {
                 Section {
                     if store.characters.isEmpty {
                         emptyState
-                    } else {
+                    } else if store.isReady {
                         results
+                    } else if store.hasFailed {
+                        LoadFailedView { Task { await store.loadGlyphs() } }
+                    } else {
+                        LoadingView()
                     }
                 } header: {
                     CharacterSearchBar()
@@ -40,7 +44,9 @@ struct DictionaryView: View {
         .overlay(alignment: .trailing) {
             if !isGridPresented { gridHandle }
         }
+        .dictionarySections()
         .pageChrome()
+        .task(id: store.query) { await store.loadGlyphs() }
         .poemGridPanel(isPresented: $isGridPresented) {
             PoemGridPanel(
                 glyphs: store.selections,
@@ -77,7 +83,7 @@ struct DictionaryView: View {
         return LazyVStack(spacing: 0) {
             ForEach(store.results) { result in
                 if result.index > 0 { Divider().overlay(palette.hairline) }
-                CharacterRow(result: result, selectedID: selections[result.index]?.id) { glyph in
+                CharacterRow(result: result, selectedID: selections[result.index]?.id, isFiltered: !store.categories.isEmpty) { glyph in
                     store.select(glyph, at: result.index)
                 }
             }
@@ -111,16 +117,21 @@ struct DictionaryView: View {
                 }
             }
             .padding(.vertical, 24)
-            Button { router.tab = .radicals } label: {
-                ArrowLabel(text: "不會打的字，從部首找")
-                    .frame(minHeight: Layout.tapTarget)
-                    .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
+            shortcut("不會打的字，從部首找", to: .radicals)
+            shortcut("想寫一首詩，從詩詞選", to: .poetry)
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
         .padding(.top, 88)
+    }
+
+    private func shortcut(_ text: String, to section: DictionarySection) -> some View {
+        Button { router.showDictionary(section) } label: {
+            ArrowLabel(text: text)
+                .frame(minHeight: Layout.tapTarget)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
     }
 
     /// 收合時貼在右側的把手。

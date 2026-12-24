@@ -5,9 +5,9 @@
 //  有詳細頁的文章（最新消息、精選專題）。
 //
 
-import SwiftUI
+import Foundation
 
-enum ArticleType: String {
+enum ArticleType: String, Decodable {
     case event, news, exhibition, update
 
     var label: String {
@@ -18,30 +18,27 @@ enum ArticleType: String {
         case .update: "更新"
         }
     }
-
-    /// 標籤文字色（淺色、暗色調）。
-    func color(isDark: Bool) -> Color {
-        switch self {
-        case .event: Color(hex: isDark ? 0xffb34d : 0xc56a00)
-        case .news: Color(hex: isDark ? 0x5eaaff : 0x0a66d6)
-        case .exhibition: Color(hex: isDark ? 0xd49af5 : 0x8e3fc0)
-        case .update: Color(hex: isDark ? 0x5fd97f : 0x23863d)
-        }
-    }
 }
 
-struct Article: Identifiable, Hashable {
-    let id: String
+struct Article: Decodable, Identifiable, Hashable {
+    let id: Int
     let title: String
     let summary: String
     let type: ArticleType
     /// ISO 日期，例如 2023-12-15。
     let date: String
-    /// Assets 裡的圖片名稱。
-    let imageName: String?
-    let linkText: String
+    let imagePath: String?
+    let linkText: String?
     /// 內文段落。
     let body: [String]
+
+    private enum CodingKeys: String, CodingKey {
+        case id, title, type, date, linkText, body
+        case summary = "content"
+        case imagePath = "imageUrl"
+    }
+
+    var imageURL: URL? { APIClient.imageURL(imagePath) }
 
     /// 顯示用日期，例如 2023年12月15日。
     var formattedDate: String {

@@ -10,6 +10,7 @@ import SwiftUI
 struct SiteFooter: View {
     @Environment(\.palette) private var palette
     @Environment(AppRouter.self) private var router
+    @Environment(ContentStore.self) private var content
 
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
@@ -28,7 +29,7 @@ struct SiteFooter: View {
             HStack(alignment: .top, spacing: 16) {
                 column("探索藝術") {
                     link("藝術品收藏") { router.showArtworks() }
-                    ForEach(ArtworkCategory.allCases, id: \.self) { category in
+                    ForEach(content.artworkCategories, id: \.self) { category in
                         link(category.label) { router.showArtworks(category) }
                     }
                 }
@@ -37,7 +38,8 @@ struct SiteFooter: View {
                     ForEach(ArtistPeriod.allCases, id: \.self) { period in
                         link("\(period.label)藝術家") { router.showArtists(period) }
                     }
-                    link("藝術詞典") { router.tab = .dictionary }
+                    link("藝術詞典") { router.showDictionary() }
+                    link("詩詞選字") { router.showDictionary(.poetry) }
                 }
             }
 
@@ -55,6 +57,7 @@ struct SiteFooter: View {
         }
         .padding(.top, 48)
         .padding(.bottom, 88) // 讓出客服按鈕
+        .onAppear { content.artworks.load() }
     }
 
     private func column(_ title: String, @ViewBuilder links: () -> some View) -> some View {

@@ -15,13 +15,11 @@ struct ArticleCard: View {
     var body: some View {
         NavigationLink(value: Route.article(article, collection)) {
             VStack(alignment: .leading, spacing: 0) {
-                if let imageName = article.imageName {
+                if let imageURL = article.imageURL {
                     Color.clear
                         .aspectRatio(16 / 10, contentMode: .fit)
                         .overlay {
-                            Image(imageName)
-                                .resizable()
-                                .scaledToFill()
+                            RemoteImage(url: imageURL) { palette.surfaceSunken }
                                 .accessibilityHidden(true)
                         }
                         .clipped()
@@ -45,7 +43,7 @@ struct ArticleCard: View {
                         .foregroundStyle(palette.ink2)
                         .lineLimit(3)
                     Spacer(minLength: 16)
-                    ArrowLabel(text: article.linkText)
+                    ArrowLabel(text: article.linkText ?? "閱讀全文")
                 }
                 .multilineTextAlignment(.leading)
                 .padding(20)

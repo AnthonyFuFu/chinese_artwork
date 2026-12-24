@@ -11,6 +11,8 @@ struct CharacterRow: View {
     @Environment(\.palette) private var palette
     let result: CharacterResult
     let selectedID: Glyph.ID?
+    /// 是否正以書體篩選，用於沒有字形時的說明。
+    let isFiltered: Bool
     let onSelect: (Glyph) -> Void
 
     var body: some View {
@@ -30,16 +32,24 @@ struct CharacterRow: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("第 \(result.index + 1) 格：\(result.character)，\(result.glyphs.count) 種字形")
 
-            ScrollView(.horizontal) {
-                LazyHStack(spacing: 12) {
-                    ForEach(result.glyphs) { glyph in
-                        GlyphTile(glyph: glyph, isSelected: glyph.id == selectedID) { onSelect(glyph) }
+            if result.glyphs.isEmpty {
+                Text(isFiltered ? "沒有符合書體篩選的字形" : "字典還沒有收錄這個字")
+                    .font(.subheadline)
+                    .foregroundStyle(palette.ink3)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+            } else {
+                ScrollView(.horizontal) {
+                    LazyHStack(spacing: 12) {
+                        ForEach(result.glyphs) { glyph in
+                            GlyphTile(glyph: glyph, isSelected: glyph.id == selectedID) { onSelect(glyph) }
+                        }
                     }
                 }
+                .contentMargins(.horizontal, 14, for: .scrollContent)
+                .scrollIndicators(.hidden)
+                .frame(height: 148)
             }
-            .contentMargins(.horizontal, 14, for: .scrollContent)
-            .scrollIndicators(.hidden)
-            .frame(height: 148)
         }
         .padding(.vertical, 14)
     }
@@ -55,19 +65,13 @@ private struct GlyphTile: View {
         Button(action: action) {
             VStack(spacing: 0) {
                 sample
-                HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    Text(glyph.fontName)
-                        .font(.brushFixed(size: 14))
-                        .foregroundStyle(isSelected ? palette.seal : palette.ink)
-                    Spacer(minLength: 0)
-                    Text(glyph.category.rawValue)
-                        .font(.system(size: 11))
-                        .foregroundStyle(palette.ink3)
-                }
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .padding(.horizontal, 4)
-                .frame(maxHeight: .infinity)
+                Text(glyph.fontName)
+                    .font(.brushFixed(size: 14))
+                    .foregroundStyle(isSelected ? palette.seal : palette.ink)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .padding(.horizontal, 4)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             }
             .padding(6)
             .frame(width: 116, height: 146)
@@ -79,7 +83,7 @@ private struct GlyphTile: View {
         }
         .buttonStyle(.plain)
         .animation(.snappy, value: isSelected)
-        .accessibilityLabel("\(glyph.character) \(glyph.category.rawValue) \(glyph.fontName)")
+        .accessibilityLabel("\(glyph.character) \(glyph.fontName)")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 

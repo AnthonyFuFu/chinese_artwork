@@ -9,31 +9,35 @@ import SwiftUI
 
 /// 橫幅上的標籤、標題與說明；首頁輪播與各頁橫幅共用。
 struct HeroText: View {
-    let subtitle: String
+    let subtitle: String?
     let title: String
-    let description: String
+    let description: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(subtitle)
-                .font(.subheadline.weight(.medium))
-                .tracking(0.8)
-                .padding(.horizontal, 14)
-                .frame(minHeight: 30)
-                .background(.white.opacity(0.16), in: .capsule)
-                .overlay { Capsule().strokeBorder(.white.opacity(0.28)) }
-                .padding(.bottom, 14)
+            if let subtitle {
+                Text(subtitle)
+                    .font(.subheadline.weight(.medium))
+                    .tracking(0.8)
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: 30)
+                    .background(.white.opacity(0.16), in: .capsule)
+                    .overlay { Capsule().strokeBorder(.white.opacity(0.28)) }
+                    .padding(.bottom, 14)
+            }
             Text(title)
                 .font(.brush(.black, size: 35, relativeTo: .largeTitle))
                 .tracking(1.4)
                 .minimumScaleFactor(0.7)
                 .accessibilityAddTraits(.isHeader)
-            Text(description)
-                .font(.callout)
-                .lineSpacing(6)
-                .foregroundStyle(.white.opacity(0.86))
-                .frame(maxWidth: 560, alignment: .leading)
-                .padding(.top, 12)
+            if let description {
+                Text(description)
+                    .font(.callout)
+                    .lineSpacing(6)
+                    .foregroundStyle(.white.opacity(0.86))
+                    .frame(maxWidth: 560, alignment: .leading)
+                    .padding(.top, 12)
+            }
         }
         .foregroundStyle(.white)
         .multilineTextAlignment(.leading)

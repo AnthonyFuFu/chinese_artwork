@@ -9,9 +9,10 @@ import SwiftUI
 
 struct ArtistListView: View {
     @Environment(AppRouter.self) private var router
+    @Environment(ContentStore.self) private var content
 
     private var artists: [Artist] {
-        Artist.samples.filter { router.artistPeriod == nil || $0.period == router.artistPeriod }
+        (content.artists.value ?? []).filter { router.artistPeriod == nil || $0.period == router.artistPeriod }
     }
 
     var body: some View {
@@ -29,6 +30,7 @@ struct ArtistListView: View {
                     SectionHead(eyebrow: "ARTISTS", title: "藝術家") {
                         FilterTabs(options: ArtistPeriod.allCases, label: \.label, selection: $router.artistPeriod)
                     }
+                    LoadStateView(remote: content.artists)
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 320), spacing: 16)], spacing: 16) {
                         ForEach(artists) { ArtistCard(artist: $0) }
                     }
@@ -41,22 +43,29 @@ struct ArtistListView: View {
     }
 }
 
-private struct ArtistCard: View {
+struct ArtistCard: View {
     @Environment(\.palette) private var palette
     let artist: Artist
 
     var body: some View {
         HStack(spacing: 0) {
-            Text(artist.name.prefix(1))
-                .font(.brushFixed(.black, size: 64))
-                .foregroundStyle(Pigment.slip)
+            // 沒有肖像時以姓氏大字呈現
+            Color.clear
+                .overlay {
+                    RemoteImage(url: artist.imageURL) {
+                        Text(artist.name.prefix(1))
+                            .font(.brushFixed(.black, size: 64))
+                            .foregroundStyle(Pigment.slip)
+                    }
+                }
                 .frame(width: 112)
                 .frame(maxHeight: .infinity)
                 .background(portrait)
+                .clipped()
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 0) {
-                Text(artist.era)
+                Text(artist.era ?? "")
                     .font(.caption.weight(.medium))
                     .foregroundStyle(palette.ink3)
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
@@ -64,25 +73,27 @@ private struct ArtistCard: View {
                         .font(.brush(size: 21, relativeTo: .title3))
                         .tracking(1.3)
                         .foregroundStyle(palette.ink)
-                    Text(artist.field)
+                    Text(artist.field ?? "")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(palette.seal)
                 }
                 .padding(.top, 4)
-                Text(artist.bio)
+                Text(artist.bio ?? "")
                     .font(.subheadline)
                     .lineSpacing(5)
                     .foregroundStyle(palette.ink2)
                     .padding(.top, 8)
                 Spacer(minLength: 12)
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text("代表作")
-                        .font(.caption)
-                        .foregroundStyle(palette.ink3)
-                        .fixedSize()
-                    Text(artist.works.map { "《\($0)》" }.joined())
-                        .font(.brush(size: 14, relativeTo: .subheadline))
-                        .foregroundStyle(palette.ink)
+                if !artist.works.isEmpty {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text("代表作")
+                            .font(.caption)
+                            .foregroundStyle(palette.ink3)
+                            .fixedSize()
+                        Text(artist.works.map { "《\($0)》" }.joined())
+                            .font(.brush(size: 14, relativeTo: .subheadline))
+                            .foregroundStyle(palette.ink)
+                    }
                 }
             }
             .padding(20)

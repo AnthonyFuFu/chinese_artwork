@@ -9,11 +9,12 @@ import SwiftUI
 
 struct ArticleView: View {
     @Environment(\.palette) private var palette
+    @Environment(ContentStore.self) private var content
     let article: Article
     let collection: ArticleCollection
 
     private var others: [Article] {
-        Array(Article.samples.filter { $0.id != article.id }.prefix(3))
+        Array((content.articles.value ?? []).filter { $0.id != article.id }.prefix(3))
     }
 
     var body: some View {
@@ -39,10 +40,10 @@ struct ArticleView: View {
                         .foregroundStyle(palette.ink2)
                         .padding(.top, 18)
 
-                    if let imageName = article.imageName {
+                    if let imageURL = article.imageURL {
                         Color.clear
                             .aspectRatio(4 / 3, contentMode: .fit)
-                            .overlay { Image(imageName).resizable().scaledToFill() }
+                            .overlay { RemoteImage(url: imageURL) { palette.surfaceSunken } }
                             .clipShape(.rect(cornerRadius: Radius.lg, style: .continuous))
                             .padding(.top, 28)
                             .accessibilityHidden(true)

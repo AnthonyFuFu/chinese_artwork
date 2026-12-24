@@ -2,40 +2,34 @@
 //  HomeView.swift
 //  chinese_artwork
 //
-//  首頁：輪播、最新消息、精選專題與會員列表。
+//  首頁：輪播、最新消息與精選專題。
 //
 
 import SwiftUI
 
 struct HomeView: View {
-    @Environment(\.palette) private var palette
+    @Environment(ContentStore.self) private var content
+
+    private var articles: [Article] { content.articles.value ?? [] }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                BannerCarousel(banners: Banner.samples)
+                BannerCarousel(banners: content.banners.value ?? [])
                     .padding(.top, 8)
+                    .onAppear { content.banners.load() }
 
                 SectionHead(eyebrow: "NEWS", title: "最新消息")
                     .pageWidth()
                     .padding(.top, 48)
+                LoadStateView(remote: content.articles)
                 newsCarousel
 
                 VStack(alignment: .leading, spacing: 0) {
                     SectionHead(eyebrow: "FEATURED", title: "精選專題")
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 280), spacing: 16)], spacing: 16) {
-                        ForEach(Article.samples) { ArticleCard(article: $0, collection: .featured) }
+                        ForEach(articles) { ArticleCard(article: $0, collection: .featured) }
                     }
-
-                    SectionHead(eyebrow: "MEMBERS", title: "會員列表")
-                        .padding(.top, 48)
-                    // 網站的會員 API 尚未啟用，與網站一樣先顯示空狀態
-                    Text("沒有會員資料")
-                        .font(.subheadline)
-                        .foregroundStyle(palette.ink3)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 40)
-                        .card()
 
                     SiteFooter()
                 }
@@ -48,7 +42,7 @@ struct HomeView: View {
     private var newsCarousel: some View {
         ScrollView(.horizontal) {
             HStack(spacing: 16) {
-                ForEach(Article.samples) { article in
+                ForEach(articles) { article in
                     ArticleCard(article: article, collection: .news)
                         .frame(width: 300)
                 }
