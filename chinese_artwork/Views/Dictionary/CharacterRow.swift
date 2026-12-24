@@ -1,0 +1,109 @@
+//
+//  CharacterRow.swift
+//  chinese_artwork
+//
+//  一個字與它的各種字形，左右滑動挑選。
+//
+
+import SwiftUI
+
+struct CharacterRow: View {
+    @Environment(\.palette) private var palette
+    let result: CharacterResult
+    let selectedID: Glyph.ID?
+    let onSelect: (Glyph) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 12) {
+                CharacterTile(character: result.character)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("第 \(result.index + 1) 格")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(palette.seal)
+                    Text("\(result.glyphs.count) 種字形")
+                        .font(.caption)
+                        .foregroundStyle(palette.ink3)
+                }
+            }
+            .padding(.horizontal, 14)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("第 \(result.index + 1) 格：\(result.character)，\(result.glyphs.count) 種字形")
+
+            ScrollView(.horizontal) {
+                LazyHStack(spacing: 12) {
+                    ForEach(result.glyphs) { glyph in
+                        GlyphTile(glyph: glyph, isSelected: glyph.id == selectedID) { onSelect(glyph) }
+                    }
+                }
+            }
+            .contentMargins(.horizontal, 14, for: .scrollContent)
+            .scrollIndicators(.hidden)
+            .frame(height: 148)
+        }
+        .padding(.vertical, 14)
+    }
+}
+
+private struct GlyphTile: View {
+    @Environment(\.palette) private var palette
+    let glyph: Glyph
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 0) {
+                sample
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Text(glyph.fontName)
+                        .font(.brushFixed(size: 14))
+                        .foregroundStyle(isSelected ? palette.seal : palette.ink)
+                    Spacer(minLength: 0)
+                    Text(glyph.category.rawValue)
+                        .font(.system(size: 11))
+                        .foregroundStyle(palette.ink3)
+                }
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .padding(.horizontal, 4)
+                .frame(maxHeight: .infinity)
+            }
+            .padding(6)
+            .frame(width: 116, height: 146)
+            .background(palette.surface, in: shape)
+            .overlay {
+                shape.strokeBorder(isSelected ? palette.seal : palette.hairline, lineWidth: isSelected ? 2 : 1)
+            }
+            .contentShape(shape)
+        }
+        .buttonStyle(.plain)
+        .animation(.snappy, value: isSelected)
+        .accessibilityLabel("\(glyph.character) \(glyph.category.rawValue) \(glyph.fontName)")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: Radius.md, style: .continuous) }
+
+    /// 米字格宣紙上的字樣。
+    private var sample: some View {
+        GlyphImage(glyph: glyph, size: 86)
+            .frame(width: 104, height: 104)
+            .background { DiagonalLines().stroke(palette.seal.opacity(0.12)) }
+            .background { GuideLines(style: .cross).stroke(palette.seal.opacity(0.16)) }
+            .background(Pigment.slip)
+            .clipShape(.rect(cornerRadius: 11, style: .continuous))
+            .brightness(palette.isDark ? -0.06 : 0)
+            .overlay(alignment: .topTrailing) {
+                if isSelected {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(palette.onSeal)
+                        .frame(width: 22, height: 22)
+                        .background(palette.seal, in: .circle)
+                        .padding(6)
+                        .transition(.scale.combined(with: .opacity))
+                }
+            }
+    }
+}

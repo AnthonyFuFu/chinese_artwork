@@ -4,18 +4,50 @@
 //
 //  Created by ShengHungFu on 2026/4/3.
 //
-//  App 根畫面,目前直接呈現查字典主畫面。
-//  日後若要加入「我的最愛」「設定」等分頁,可在此放 TabView。
+//  App 根畫面：五個分頁，並把目前色調套用到所有畫面。
 //
 
 import SwiftUI
 
 struct ContentView: View {
+    @Environment(ThemeStore.self) private var theme
+    @Environment(AppRouter.self) private var router
+
     var body: some View {
-        DictionaryListView()
+        @Bindable var router = router
+        let palette = theme.tone.palette
+
+        TabView(selection: $router.tab) {
+            Tab("首頁", systemImage: "house", value: AppTab.home) {
+                PageStack { HomeView().pageChrome() }
+            }
+            Tab("藝術家", systemImage: "person.2", value: AppTab.artists) {
+                PageStack { ArtistListView().pageChrome() }
+            }
+            Tab("藝術品", systemImage: "photo.artframe", value: AppTab.artworks) {
+                PageStack { ArtworkListView().pageChrome() }
+            }
+            Tab("字典", systemImage: "character.book.closed", value: AppTab.dictionary) {
+                PageStack { DictionaryView() }
+            }
+            Tab("部首", systemImage: "square.grid.3x3", value: AppTab.radicals) {
+                PageStack { RadicalView().pageChrome() }
+            }
+        }
+        .environment(\.palette, palette)
+        .tint(palette.seal)
+        .foregroundStyle(palette.ink)
+        // 介面只有繁體中文，固定用繁體中文的排版規則
+        .typesettingLanguage(.init(languageCode: .chinese, script: .hanTraditional, region: .taiwan))
+        .preferredColorScheme(palette.isDark ? .dark : .light)
     }
 }
 
 #Preview {
     ContentView()
+        .environment(ThemeStore())
+        .environment(AccountStore())
+        .environment(CharacterStore())
+        .environment(ChatStore())
+        .environment(AppRouter())
 }

@@ -9,9 +9,20 @@ import SwiftUI
 
 @main
 struct chinese_artworkApp: App {
+    @State private var theme = ThemeStore()
+    @State private var account = AccountStore()
+    @State private var characters = CharacterStore()
+    @State private var chat = ChatStore()
+    @State private var router = AppRouter()
+
     var body: some Scene {
         WindowGroup {
             ContentView()
+                .environment(theme)
+                .environment(account)
+                .environment(characters)
+                .environment(chat)
+                .environment(router)
         }
     }
 }
