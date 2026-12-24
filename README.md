@@ -11,8 +11,8 @@ iOS 漢字查字典 App,以 SwiftUI + MVVM 架構開發。可依部首/筆畫或
 ## 開始開發
 
 ```bash
-git clone https://github.com/AnthonyFuFu/chinese_artwork_swift.git
-cd chinese_artwork_swift
+git clone https://github.com/AnthonyFuFu/chinese_artwork.git
+cd chinese_artwork
 open chinese_artwork.xcodeproj
 ```
 
