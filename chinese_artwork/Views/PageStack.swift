@@ -34,6 +34,8 @@ struct PageStack<Content: View>: View {
         switch route {
         case .article(let article, let collection):
             ArticleView(article: article, collection: collection)
+        case .sitePage(let page):
+            SitePageView(page: page)
         case .profile:
             ProfileView()
         case .settings:

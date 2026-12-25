@@ -23,6 +23,7 @@ enum DictionarySection: String, CaseIterable, Identifiable {
 /// 各分頁內可推入的頁面。
 enum Route: Hashable {
     case article(Article, ArticleCollection)
+    case sitePage(SitePage)
     case profile
     case settings
 }

@@ -43,6 +43,15 @@ struct SiteFooter: View {
                 }
             }
 
+            column("關於我們") {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 16, alignment: .leading), count: 2), spacing: 0) {
+                    ForEach(SitePage.all) { page in
+                        NavigationLink(value: Route.sitePage(page)) { linkLabel(page.title) }
+                            .buttonStyle(.plain)
+                    }
+                }
+            }
+
             Divider().overlay(palette.hairline)
 
             Text("© 藝術殿堂 Chinese Artwork")
@@ -72,13 +81,15 @@ struct SiteFooter: View {
     }
 
     private func link(_ title: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title)
-                .font(.subheadline)
-                .foregroundStyle(palette.ink2)
-                .frame(minHeight: 36)
-                .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
+        Button(action: action) { linkLabel(title) }
+            .buttonStyle(.plain)
+    }
+
+    private func linkLabel(_ title: String) -> some View {
+        Text(title)
+            .font(.subheadline)
+            .foregroundStyle(palette.ink2)
+            .frame(minHeight: 36)
+            .contentShape(.rect)
     }
 }
