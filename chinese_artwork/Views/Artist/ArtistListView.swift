@@ -31,7 +31,7 @@ struct ArtistListView: View {
                         FilterTabs(options: ArtistPeriod.allCases, label: \.label, selection: $router.artistPeriod)
                     }
                     LoadStateView(remote: content.artists)
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 320), spacing: 16)], spacing: 16) {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 280), spacing: 16)], spacing: 16) {
                         ForEach(artists) { ArtistCard(artist: $0) }
                     }
                     SiteFooter()

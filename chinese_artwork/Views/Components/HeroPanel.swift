@@ -66,8 +66,6 @@ struct HeroPanel: View {
                     }
             }
             .clipShape(.rect(cornerRadius: Radius.lg, style: .continuous))
-            .padding(.horizontal, 12)
-            .frame(maxWidth: Layout.maxWidth)
-            .frame(maxWidth: .infinity)
+            .pageWidth()
     }
 }

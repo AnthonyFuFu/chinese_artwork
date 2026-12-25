@@ -151,7 +151,7 @@ struct PoetryView: View {
             }
             .padding(.top, 8)
 
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 16, alignment: .top)], spacing: 16) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 280), spacing: 16, alignment: .top)], spacing: 16) {
                 ForEach(poet.poems) { poem in
                     Button { write(poem) } label: { PoemCard(poem: poem) }
                         .buttonStyle(.plain)

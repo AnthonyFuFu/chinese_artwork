@@ -30,13 +30,12 @@ struct BannerCarousel: View {
         .scrollTargetBehavior(.paging)
         .scrollPosition(id: $currentID)
         .scrollIndicators(.hidden)
-        .frame(height: 520)
+        // 矮螢幕（小手機、橫放）縮短橫幅，下方的消息才看得到
+        .containerRelativeFrame(.vertical) { height, _ in min(max(height * 0.75, 340), 520) }
         .background { HeroBackground() }
         .overlay(alignment: .bottom) { dots }
         .clipShape(.rect(cornerRadius: Radius.lg, style: .continuous))
-        .padding(.horizontal, 12)
-        .frame(maxWidth: Layout.maxWidth)
-        .frame(maxWidth: .infinity)
+        .pageWidth()
         // 換頁（含手動滑動）後重新計時
         .task(id: currentIndex) {
             guard !reduceMotion, banners.count > 1 else { return }

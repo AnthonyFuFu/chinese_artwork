@@ -33,6 +33,13 @@ open chinese_artwork.xcodeproj
 在 Xcode 選一個 iPhone 模擬器後按 ▶︎ 即可執行。
 專案使用 Xcode 的 file-system synchronized group，資料夾內新增的檔案會自動納入編譯。
 
+左右留白與最大寬度一律用 `.pageWidth()`，不要另外寫數字。
+
+## AI 協作（MCP）
+
+`.mcp.json` 設定了 [XcodeBuildMCP](https://github.com/getsentry/XcodeBuildMCP)，讓 Claude Code 能編譯、在模擬器執行與截圖。
+需要 macOS、Xcode 與 Node.js 18 以上。
+
 ## 專案結構
 
 ```

@@ -100,21 +100,10 @@ struct DictionaryView: View {
                 .font(.subheadline)
                 .foregroundStyle(palette.ink3)
                 .padding(.top, 8)
-            HStack(spacing: 10) {
-                ForEach(examples, id: \.self) { example in
-                    Button { store.query = example } label: {
-                        Text(example)
-                            .font(.brush(size: 16))
-                            .foregroundStyle(palette.ink)
-                            .fixedSize()
-                            .padding(.horizontal, 14)
-                            .frame(minHeight: Layout.tapTarget)
-                            .background(palette.surface, in: .capsule)
-                            .overlay { Capsule().strokeBorder(palette.hairline) }
-                            .contentShape(.capsule)
-                    }
-                    .buttonStyle(.plain)
-                }
+            // 小螢幕或放大字級時排不下，改成直排
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) { exampleButtons }
+                VStack(spacing: 10) { exampleButtons }
             }
             .padding(.vertical, 24)
             shortcut("不會打的字，從部首找", to: .radicals)
@@ -123,6 +112,23 @@ struct DictionaryView: View {
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
         .padding(.top, 88)
+    }
+
+    private var exampleButtons: some View {
+        ForEach(examples, id: \.self) { example in
+            Button { store.query = example } label: {
+                Text(example)
+                    .font(.brush(size: 16))
+                    .foregroundStyle(palette.ink)
+                    .fixedSize()
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: Layout.tapTarget)
+                    .background(palette.surface, in: .capsule)
+                    .overlay { Capsule().strokeBorder(palette.hairline) }
+                    .contentShape(.capsule)
+            }
+            .buttonStyle(.plain)
+        }
     }
 
     private func shortcut(_ text: String, to section: DictionarySection) -> some View {

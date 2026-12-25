@@ -31,7 +31,7 @@ struct SearchView: View {
 
                     if !artists.isEmpty {
                         SectionHead(eyebrow: "ARTISTS", title: "藝術家 \(artists.count) 位")
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 320), spacing: 16)], spacing: 16) {
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 280), spacing: 16)], spacing: 16) {
                             ForEach(artists) { ArtistCard(artist: $0) }
                         }
                         .padding(.bottom, 40)
@@ -68,15 +68,21 @@ struct SearchView: View {
                 .font(.subheadline)
                 .foregroundStyle(palette.ink3)
                 .multilineTextAlignment(.center)
-            HStack(spacing: 10) {
-                ForEach(examples, id: \.self) { example in
-                    Button(example) { text = example }
-                        .buttonStyle(SealButtonStyle())
-                }
+            // 放大字級時排不下，改成直排
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) { exampleButtons }
+                VStack(spacing: 10) { exampleButtons }
             }
             .padding(.top, 16)
         }
         .frame(maxWidth: .infinity)
         .padding(.top, 88)
+    }
+
+    private var exampleButtons: some View {
+        ForEach(examples, id: \.self) { example in
+            Button(example) { text = example }
+                .buttonStyle(SealButtonStyle())
+        }
     }
 }

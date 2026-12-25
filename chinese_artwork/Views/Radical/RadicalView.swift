@@ -297,9 +297,9 @@ private struct PickedTray: View {
         .padding(.trailing, 9)
         .frame(minHeight: 64)
         .glassPanel(in: .capsule)
-        .padding(.leading, 12)
+        .padding(.leading, Layout.gutter)
         .padding(.trailing, 78) // 讓出客服按鈕
         .padding(.bottom, 8)
-        .frame(maxWidth: 720)
+        .frame(maxWidth: Layout.maxWidth)
     }
 }

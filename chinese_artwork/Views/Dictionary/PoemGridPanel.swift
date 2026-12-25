@@ -21,6 +21,27 @@ struct PoemGridPanel: View {
     private var overflowCount: Int { max(0, glyphs.count - settings.capacity) }
 
     var body: some View {
+        GeometryReader { proxy in
+            panel(Arrangement(size: proxy.size))
+        }
+        .background(palette.surface)
+        .foregroundStyle(palette.ink)
+    }
+
+    /// 高度不足時換排法，格子與設定才不會互相擠壓。
+    private enum Arrangement {
+        case stacked, sideBySide, scrolling
+
+        init(size: CGSize) {
+            if size.height >= 420 {
+                self = .stacked
+            } else {
+                self = size.width >= 560 ? .sideBySide : .scrolling
+            }
+        }
+    }
+
+    private func panel(_ arrangement: Arrangement) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 Text("集字格")
@@ -46,21 +67,37 @@ struct PoemGridPanel: View {
                     .foregroundStyle(palette.seal)
             }
 
-            ScrollView([.horizontal, .vertical]) {
-                PoemGrid(glyphs: glyphs, settings: settings, cellWidth: 60 * scale)
-                    .padding(16)
+            switch arrangement {
+            case .stacked:
+                paper.frame(minHeight: 120)
+                controls
+            case .sideBySide:
+                HStack(alignment: .top, spacing: 16) {
+                    paper
+                    ScrollView { controls }
+                }
+            case .scrolling:
+                ScrollView {
+                    VStack(spacing: 12) {
+                        paper.frame(height: 220)
+                        controls
+                    }
+                }
             }
-            .defaultScrollAnchor(.topTrailing) // 直書從右上角開始
-            .frame(maxWidth: .infinity, minHeight: 120, maxHeight: .infinity)
-            .background(palette.surfaceSunken)
-            .clipShape(.rect(cornerRadius: Radius.md, style: .continuous))
-            .simultaneousGesture(zoom)
-
-            controls
         }
         .padding(16)
-        .background(palette.surface)
-        .foregroundStyle(palette.ink)
+    }
+
+    private var paper: some View {
+        ScrollView([.horizontal, .vertical]) {
+            PoemGrid(glyphs: glyphs, settings: settings, cellWidth: 60 * scale)
+                .padding(16)
+        }
+        .defaultScrollAnchor(.topTrailing) // 直書從右上角開始
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(palette.surfaceSunken)
+        .clipShape(.rect(cornerRadius: Radius.md, style: .continuous))
+        .simultaneousGesture(zoom)
     }
 
     private var zoom: some Gesture {
