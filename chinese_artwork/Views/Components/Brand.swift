@@ -2,34 +2,33 @@
 //  Brand.swift
 //  chinese_artwork
 //
-//  品牌元素：朱砂印與名稱。
+//  品牌元素：標誌與名稱。
 //
 
 import SwiftUI
 
-/// 「墨」字印章。
-struct SealMark: View {
+/// 標誌：滿月裡的山與河，顏色隨色調改變。
+struct BrandMark: View {
     @Environment(\.palette) private var palette
     var size: CGFloat = 32
 
     var body: some View {
-        Text("墨")
-            .font(.brushFixed(size: size * 0.55))
-            .foregroundStyle(palette.onSeal)
+        Image(.brandMark)
+            .resizable()
+            .foregroundStyle(palette.seal)
             .frame(width: size, height: size)
-            .background(palette.sealGradient, in: .rect(cornerRadius: size * 0.3, style: .continuous))
             .accessibilityHidden(true)
     }
 }
 
-/// 導覽列上的印章與名稱。
-struct BrandMark: View {
+/// 導覽列上的標誌與名稱。
+struct BrandTitle: View {
     @Environment(\.palette) private var palette
 
     var body: some View {
         HStack(spacing: 8) {
-            SealMark(size: 28)
-            Text("墨池集")
+            BrandMark(size: 30)
+            Text("墨山河")
                 .font(.brushFixed(size: 17))
                 .tracking(0.7)
                 .foregroundStyle(palette.ink)

@@ -16,7 +16,7 @@ struct PageStack<Content: View>: View {
         NavigationStack(path: $path) {
             content
                 .toolbar {
-                    ToolbarItem(placement: .navigation) { BrandMark() }
+                    ToolbarItem(placement: .navigation) { BrandTitle() }
                     ToolbarItem(placement: .primaryAction) { AccountMenu(path: $path) }
                 }
                 .navigationDestination(for: Route.self) { route in

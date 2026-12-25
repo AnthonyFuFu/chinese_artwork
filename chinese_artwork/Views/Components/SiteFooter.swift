@@ -15,12 +15,12 @@ struct SiteFooter: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
             HStack(spacing: 12) {
-                SealMark(size: 40)
+                BrandMark(size: 44)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("墨池集")
+                    Text("墨山河")
                         .font(.brush(size: 18, relativeTo: .headline))
                         .foregroundStyle(palette.ink)
-                    Text("以筆墨為橋，連結古今書畫之美")
+                    Text("筆墨之間，自有山河")
                         .font(.footnote)
                         .foregroundStyle(palette.ink3)
                 }
@@ -54,7 +54,7 @@ struct SiteFooter: View {
 
             Divider().overlay(palette.hairline)
 
-            Text("© 墨池集")
+            Text("© 墨山河")
                 .font(.caption)
                 .foregroundStyle(palette.ink3)
         }
