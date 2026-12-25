@@ -9,6 +9,7 @@ import SwiftUI
 
 struct BannerCarousel: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.palette) private var palette
     let banners: [Banner]
 
     @State private var currentID: Banner.ID?
@@ -35,6 +36,7 @@ struct BannerCarousel: View {
         .background { HeroBackground() }
         .overlay(alignment: .bottom) { dots }
         .clipShape(.rect(cornerRadius: Radius.lg, style: .continuous))
+        .overlay { RoundedRectangle(cornerRadius: Radius.lg, style: .continuous).strokeBorder(palette.heroEdge).allowsHitTesting(false) }
         .pageWidth()
         // 換頁（含手動滑動）後重新計時
         .task(id: currentIndex) {
@@ -65,6 +67,7 @@ struct BannerCarousel: View {
 }
 
 private struct BannerSlide: View {
+    @Environment(\.palette) private var palette
     @Environment(ContentStore.self) private var content
     let banner: Banner
 
@@ -110,7 +113,7 @@ private struct BannerSlide: View {
         .foregroundStyle(Pigment.ink)
         .padding(.horizontal, 22)
         .frame(minHeight: Layout.tapTarget)
-        .background(.white, in: .capsule)
+        .background(palette.heroButton, in: .capsule)
         .contentShape(.capsule)
     }
 }

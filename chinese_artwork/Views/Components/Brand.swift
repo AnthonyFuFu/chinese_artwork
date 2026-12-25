@@ -7,13 +7,13 @@
 
 import SwiftUI
 
-/// 「藝」字印章。
+/// 「墨」字印章。
 struct SealMark: View {
     @Environment(\.palette) private var palette
     var size: CGFloat = 32
 
     var body: some View {
-        Text("藝")
+        Text("墨")
             .font(.brushFixed(size: size * 0.55))
             .foregroundStyle(palette.onSeal)
             .frame(width: size, height: size)
@@ -29,7 +29,7 @@ struct BrandMark: View {
     var body: some View {
         HStack(spacing: 8) {
             SealMark(size: 28)
-            Text("藝術殿堂")
+            Text("墨池集")
                 .font(.brushFixed(size: 17))
                 .tracking(0.7)
                 .foregroundStyle(palette.ink)

@@ -20,7 +20,7 @@ nonisolated enum Tone: String, CaseIterable, Identifiable, Sendable {
         case .purple: "紫色調"
         case .pink: "粉色調"
         case .mineral: "石青石綠"
-        case .dark: "暗色調"
+        case .dark: "黑金色調"
         }
     }
 
@@ -32,7 +32,7 @@ nonisolated enum Tone: String, CaseIterable, Identifiable, Sendable {
         case .purple: "藤紫"
         case .pink: "桃粉"
         case .mineral: "青綠山水"
-        case .dark: "夜墨"
+        case .dark: "墨金"
         }
     }
 
@@ -108,22 +108,29 @@ nonisolated enum Tone: String, CaseIterable, Identifiable, Sendable {
             p.heroGlow2 = Color(hex: 0x1f8068)
             p.shadow = Color(hex: 0x082422)
         case .dark:
-            p.paper = Color(hex: 0x111113)
-            p.paperDeep = Color(hex: 0x0a0a0b)
-            p.ink = Color(hex: 0xf5f5f7)
-            p.ink2 = Color(hex: 0xc7c7cc)
-            p.ink3 = Color(hex: 0x8e8e93)
-            p.seal = Color(hex: 0xec7a64)
-            p.sealStrong = Color(hex: 0xff8c75)
-            p.onSeal = Color(hex: 0x1a0b07)
-            p.danger = Color(hex: 0xff8a80)
-            p.glow2 = Color(hex: 0xd9b26b)
-            p.glow3 = Color(hex: 0x6fbfa8)
-            p.surface = Color(hex: 0x1c1c1e)
-            p.surfaceMuted = Color(hex: 0x232326)
-            p.surfaceSunken = Color.white.opacity(0.06)
-            p.hairline = Color.white.opacity(0.08)
-            p.hairlineStrong = Color.white.opacity(0.16)
+            // 墨黑底、象牙白文字，金色只用在線條、強調與光暈
+            p.paper = Color(hex: 0x141315)
+            p.paperDeep = Color(hex: 0x0d0c0e)
+            p.ink = Color(hex: 0xf3ecdd)
+            p.ink2 = Color(hex: 0xcfc6b4)
+            p.ink3 = Color(hex: 0x9b9281)
+            p.seal = Color(hex: 0xc8ae78)
+            p.sealStrong = Color(hex: 0xe0c892)
+            p.onSeal = Color(hex: 0x1a1508)
+            p.danger = Color(hex: 0xf0907f)
+            p.glow2 = Color(hex: 0xa68a52)
+            p.glow3 = Color(hex: 0x7a6334)
+            p.heroFrom = Color(hex: 0x2a231a)
+            p.heroTo = Color(hex: 0x0d0c0e)
+            p.heroGlow1 = Color(hex: 0xa88a52)
+            p.heroGlow2 = Color(hex: 0x68522c)
+            p.heroEdge = p.seal.opacity(0.4)
+            p.heroButton = p.seal
+            p.surface = Color(hex: 0x1d1b1e)
+            p.surfaceMuted = Color(hex: 0x252226)
+            p.surfaceSunken = p.ink.opacity(0.06)
+            p.hairline = p.seal.opacity(0.18)
+            p.hairlineStrong = p.seal.opacity(0.36)
             p.shadow = .black
             p.isDark = true
         }

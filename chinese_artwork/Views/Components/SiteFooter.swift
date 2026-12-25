@@ -17,7 +17,7 @@ struct SiteFooter: View {
             HStack(spacing: 12) {
                 SealMark(size: 40)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("藝術殿堂")
+                    Text("墨池集")
                         .font(.brush(size: 18, relativeTo: .headline))
                         .foregroundStyle(palette.ink)
                     Text("以筆墨為橋，連結古今書畫之美")
@@ -54,7 +54,7 @@ struct SiteFooter: View {
 
             Divider().overlay(palette.hairline)
 
-            Text("© 藝術殿堂 Chinese Artwork")
+            Text("© 墨池集")
                 .font(.caption)
                 .foregroundStyle(palette.ink3)
         }

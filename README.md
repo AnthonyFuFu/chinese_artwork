@@ -1,6 +1,6 @@
-# 藝術殿堂 chinese_artwork
+# 墨池集 chinese_artwork
 
-「藝術殿堂」的 iOS App，以 SwiftUI 開發。內容與設計對應網站前端
+「墨池集」的 iOS App，以 SwiftUI 開發。內容與設計對應網站前端
 [chinese-artwork](https://github.com/AnthonyFuFu/chinese-artwork)（Angular）。
 
 ## 功能

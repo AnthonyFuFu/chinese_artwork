@@ -151,7 +151,7 @@ private struct TonePreview: View {
         VStack(spacing: 8) {
             HeroBackground()
                 .overlay(alignment: .trailing) {
-                    Text("藝")
+                    Text("墨")
                         .font(.brushFixed(.black, size: 42))
                         .foregroundStyle(.white.opacity(0.28))
                         .fixedSize()

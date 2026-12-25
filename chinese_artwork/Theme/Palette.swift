@@ -30,6 +30,8 @@ nonisolated struct Palette: Sendable {
     var heroTo = Color(hex: 0x14110f)
     var heroGlow1 = Color(hex: 0xb8893b)
     var heroGlow2 = Color(hex: 0xb4412e)
+    var heroEdge = Color.clear
+    var heroButton = Color.white
 
     // 內容卡片
     var surface = Color.white

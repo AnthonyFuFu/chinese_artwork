@@ -45,6 +45,7 @@ struct HeroText: View {
 }
 
 struct HeroPanel: View {
+    @Environment(\.palette) private var palette
     let subtitle: String
     let title: String
     let description: String
@@ -66,6 +67,7 @@ struct HeroPanel: View {
                     }
             }
             .clipShape(.rect(cornerRadius: Radius.lg, style: .continuous))
+            .overlay { RoundedRectangle(cornerRadius: Radius.lg, style: .continuous).strokeBorder(palette.heroEdge) }
             .pageWidth()
     }
 }
