@@ -19,6 +19,8 @@ struct NumberStepper: View {
             Text(value, format: .number)
                 .font(.subheadline.weight(.semibold).monospacedDigit())
                 .foregroundStyle(palette.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
                 .frame(maxWidth: .infinity)
             button("plus", delta: 1)
         }
@@ -41,7 +43,7 @@ struct NumberStepper: View {
             Image(systemName: symbol)
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(palette.ink2)
-                .frame(width: 34, height: 38)
+                .frame(minWidth: 40, minHeight: 40)
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
@@ -70,6 +72,8 @@ struct SegmentedChoice<Value: Hashable & Identifiable>: View {
                         .font(.footnote.weight(isActive ? .semibold : .medium))
                         .foregroundStyle(isActive ? palette.seal : palette.ink2)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.6) // 字級放大時縮小，不超出外框
+                        .padding(.horizontal, 4)
                         .frame(maxWidth: .infinity, minHeight: 32)
                         .background {
                             if isActive {

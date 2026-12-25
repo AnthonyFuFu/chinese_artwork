@@ -39,7 +39,11 @@ struct GuideLines: Shape {
     let style: GuideStyle
 
     func path(in rect: CGRect) -> Path {
-        let fractions: [CGFloat] = style == .cross ? [0.5] : [1 / 3, 2 / 3]
+        let fractions: [CGFloat] = switch style {
+        case .cross: [0.5]
+        case .nine: [1 / 3, 2 / 3]
+        case .none: []
+        }
         var path = Path()
         for fraction in fractions {
             let x = rect.minX + rect.width * fraction

@@ -10,6 +10,8 @@ import SwiftUI
 struct CharacterRow: View {
     @Environment(\.palette) private var palette
     let result: CharacterResult
+    /// 在紙上的位置，例如「第 1 格」「上聯 第 1 字」；nil 代表放不下。
+    let position: String?
     let selectedID: Glyph.ID?
     /// 是否正以書體篩選，用於沒有字形時的說明。
     let isFiltered: Bool
@@ -20,7 +22,7 @@ struct CharacterRow: View {
             HStack(spacing: 12) {
                 CharacterTile(character: result.character)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("第 \(result.index + 1) 格")
+                    Text(position ?? "放不下")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(palette.seal)
                     Text("\(result.glyphs.count) 種字形")
@@ -30,7 +32,7 @@ struct CharacterRow: View {
             }
             .padding(.horizontal, 14)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("第 \(result.index + 1) 格：\(result.character)，\(result.glyphs.count) 種字形")
+            .accessibilityLabel("\(position ?? "第 \(result.index + 1) 字，放不下")：\(result.character)，\(result.glyphs.count) 種字形")
 
             if result.glyphs.isEmpty {
                 Text(isFiltered ? "沒有符合書體篩選的字形" : "字典還沒有收錄這個字")

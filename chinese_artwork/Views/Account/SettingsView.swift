@@ -80,21 +80,7 @@ struct SettingsView: View {
         return VStack(alignment: .leading, spacing: 12) {
             blockTitle("集字格預設值", "每次進入字典時，集字格會以這些設定開始。")
                 .padding(.bottom, 8)
-            row("列數") {
-                NumberStepper(label: "列數", value: $account.gridDefaults.columns, range: GridSettings.columnRange)
-            }
-            row("行數") {
-                NumberStepper(label: "行數", value: $account.gridDefaults.rows, range: GridSettings.rowRange)
-            }
-            row("空白行") {
-                NumberStepper(label: "空白行", value: $account.gridDefaults.emptyRows, range: 0...account.gridDefaults.rows)
-            }
-            row("格線") {
-                SegmentedChoice(options: GuideStyle.allCases, label: \.label, selection: $account.gridDefaults.guide)
-            }
-            row("寬高比") {
-                SegmentedChoice(options: CellRatio.allCases, label: \.label, selection: $account.gridDefaults.ratio)
-            }
+            GridControls(settings: $account.gridDefaults)
             Button { account.gridDefaults = GridSettings() } label: {
                 Text("還原預設值")
                     .font(.subheadline)
@@ -105,16 +91,6 @@ struct SettingsView: View {
             .buttonStyle(.plain)
         }
         .frame(maxWidth: 420, alignment: .leading)
-    }
-
-    private func row(_ label: String, @ViewBuilder content: () -> some View) -> some View {
-        HStack {
-            Text(label)
-                .font(.subheadline)
-                .foregroundStyle(palette.ink)
-                .frame(width: 72, alignment: .leading)
-            content()
-        }
     }
 
     private var profile: some View {

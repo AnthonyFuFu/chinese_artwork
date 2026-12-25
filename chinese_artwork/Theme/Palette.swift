@@ -54,6 +54,9 @@ nonisolated enum Pigment {
     static let ink = Color(hex: 0x1d1d1f)
     static let slip = Color(hex: 0xf7f3ea)
     static let sheet = Color(hex: 0xfbf8f1)
+    /// 春聯紅紙與灑金。
+    static let festive = Color(hex: 0xc9252b)
+    static let goldLeaf = Color(hex: 0xf6cf6b)
 }
 
 nonisolated enum Radius {

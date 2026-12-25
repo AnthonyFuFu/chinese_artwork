@@ -10,6 +10,7 @@ import SwiftUI
 struct BannerCarousel: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.palette) private var palette
+    @Environment(\.dynamicTypeSize) private var typeSize
     let banners: [Banner]
 
     @State private var currentID: Banner.ID?
@@ -32,7 +33,10 @@ struct BannerCarousel: View {
         .scrollPosition(id: $currentID)
         .scrollIndicators(.hidden)
         // 矮螢幕（小手機、橫放）縮短橫幅，下方的消息才看得到
-        .containerRelativeFrame(.vertical) { height, _ in min(max(height * 0.75, 340), 520) }
+        // 系統字級很大時加高，文字才不會被切掉
+        .containerRelativeFrame(.vertical) { [isLarge = typeSize.isAccessibilitySize] height, _ in
+            min(max(height * 0.75, 340), 520) * (isLarge ? 1.6 : 1)
+        }
         .background { HeroBackground() }
         .overlay(alignment: .bottom) { dots }
         .clipShape(.rect(cornerRadius: Radius.lg, style: .continuous))
