@@ -2,7 +2,7 @@
 //  ProfileView.swift
 //  chinese_artwork
 //
-//  沒有登入時是登入表單；登入後可以編輯個人資料、頭像與印章。
+//  沒有登入時是登入與註冊；登入後可以編輯個人資料、頭像與印章。
 //
 
 import PhotosUI
@@ -10,6 +10,16 @@ import SwiftUI
 
 struct ProfileView: View {
     @Environment(AccountStore.self) private var account
+    @State private var isRegistering = false
+
+    private enum Step { case editor, restoring, verify, register, login }
+
+    private var step: Step {
+        if account.member != nil { return .editor }
+        if account.isRestoring { return .restoring }
+        if account.pending != nil { return .verify }
+        return isRegistering || account.googleUser != nil ? .register : .login
+    }
 
     var body: some View {
         ScrollView {
@@ -20,16 +30,34 @@ struct ProfileView: View {
                         .id(member.account)
                 } else if account.isRestoring {
                     LoadingView()
+                } else if let pending = account.pending {
+                    PageTitle(title: "驗證信箱", description: "驗證碼已經寄到你的信箱，15 分鐘內有效。沒看到的話，請找找垃圾郵件。")
+                    VerifyForm(email: pending.email)
+                } else if step == .register {
+                    PageTitle(title: "註冊", description: account.googleUser == nil
+                        ? "註冊後可以使用自己的頭像，並把印章蓋在集字格上。"
+                        : "再填幾項資料就完成了，信箱已經由 Google 確認。")
+                    RegisterForm(google: account.googleUser) {
+                        isRegistering = false
+                    } onUseEmail: {
+                        isRegistering = true
+                        account.googleUser = nil
+                    }
+                        .id(account.googleUser?.ticket)
                 } else {
                     PageTitle(title: "登入", description: "登入後可以使用自己的頭像，並把印章蓋在集字格上。")
-                    LoginForm()
+                    LoginForm { isRegistering = true }
                 }
             }
             .pageWidth()
             .padding(.bottom, 40)
         }
+        .id(step) // 換表單時從頭看起
         .dismissesKeyboardOnScroll()
-        .task { await account.restore() } // 開啟 App 時連不上，進來時再試一次
+        .task {
+            await account.restore() // 開啟 App 時連不上，進來時再試一次
+            if account.member == nil { await account.loadOptions() }
+        }
     }
 }
 

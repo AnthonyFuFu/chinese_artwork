@@ -11,6 +11,8 @@ struct LoginForm: View {
     @Environment(\.palette) private var palette
     @Environment(AccountStore.self) private var store
 
+    let onRegister: () -> Void
+
     private enum Focus { case account, password }
 
     @State private var account = ""
@@ -48,6 +50,8 @@ struct LoginForm: View {
             .buttonStyle(SealButtonStyle())
             .disabled(isBusy)
             .padding(.top, 4)
+            if store.options?.google == true { GoogleButton(problem: $problem) }
+            FormLink(text: "還沒有帳號？註冊", action: onRegister)
         }
         .padding(24)
         .card()
@@ -114,5 +118,23 @@ struct ProblemText: View {
         Text(text)
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(palette.danger)
+    }
+}
+
+/// 表單最下面置中的文字按鈕。
+struct FormLink: View {
+    @Environment(\.palette) private var palette
+    let text: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(text)
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(palette.seal)
+                .frame(maxWidth: .infinity, minHeight: Layout.tapTarget)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
     }
 }

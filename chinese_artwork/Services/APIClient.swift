@@ -11,6 +11,8 @@ import Foundation
 struct APIError: Error {
     let status: Int
     let reason: String?
+    /// 帳號密碼正確、但還沒驗證的信箱。
+    var unverifiedEmail: String?
 }
 
 enum APIClient {
@@ -57,13 +59,16 @@ enum APIClient {
         let (data, response) = try await URLSession.shared.data(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(status) else {
-            throw APIError(status: status, reason: (try? JSONDecoder().decode(Problem.self, from: data))?.message)
+            let problem = try? JSONDecoder().decode(Problem.self, from: data)
+            throw APIError(status: status, reason: problem?.message, unverifiedEmail: problem?.needsVerification == true ? problem?.email : nil)
         }
         return try JSONDecoder().decode(Value.self, from: data)
     }
 
     private struct Problem: Decodable {
         let message: String?
+        let needsVerification: Bool?
+        let email: String?
     }
 
     /// 後端回傳的圖片路徑（/upload/...，可能含中文與空白）補上網域。

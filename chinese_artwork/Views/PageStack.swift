@@ -66,7 +66,7 @@ private struct AccountMenu: View {
         Menu {
             Section(account.member?.email ?? "尚未登入") {
                 if account.member == nil {
-                    Button("登入", systemImage: "person.crop.circle") { path.append(.profile) }
+                    Button("登入或註冊", systemImage: "person.crop.circle") { path.append(.profile) }
                 } else {
                     Button("個人資料與印章", systemImage: "pencil") { path.append(.profile) }
                 }

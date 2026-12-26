@@ -18,6 +18,13 @@ final class AccountStore {
     private(set) var isRestoring: Bool
     @ObservationIgnored private var token: String?
 
+    /// 等著輸入驗證碼。
+    var pending: PendingAccount?
+    /// 等著填完註冊資料。
+    var googleUser: GoogleUser?
+    /// 開放的註冊方式；還沒問到時為 nil。
+    private(set) var options: AccountOptions?
+
     /// 進入字典時集字格的初始設定。
     var gridDefaults: GridSettings {
         didSet { UserDefaults.standard.set(try? JSONEncoder().encode(gridDefaults), forKey: Self.gridKey) }
@@ -40,14 +47,79 @@ final class AccountStore {
         isRestoring = false
     }
 
+    /// 看看開放哪些註冊方式；連不上時維持原樣。
+    func loadOptions() async {
+        if let options: AccountOptions = try? await APIClient.get("account/options") { self.options = options }
+    }
+
+    /// 要用瀏覽器打開的 Google 登入網址；登入後回到 googleScheme 開頭的網址。
+    static func googleURL(challenge: String) -> URL? {
+        URL(string: "\(APIClient.baseURL)/api/account/google/start?client=app&challenge=\(challenge)")
+    }
+
+    /// 與後端 GoogleSignIn 約定的網址開頭。
+    static let googleScheme = "com.anthonyfu.moshanhe"
+    static let googleCancelled = "已經取消 Google 登入"
+    static let googleFailed = "Google 登入失敗，請再試一次"
+
     // MARK: - 以下都回傳失敗的原因，成功時為 nil
 
     func logIn(account: String, password: String) async -> String? {
         await reasonOfFailure {
-            let body = try JSONEncoder().encode(["account": account, "password": password])
-            let session: Session = try await APIClient.send("POST", "account/login", body: .json(body))
-            keep(session.token)
-            member = session.profile
+            do {
+                open(try await post("login", ["account": account, "password": password]))
+            } catch let error as APIError {
+                guard let email = error.unverifiedEmail else { throw error }
+                pending = PendingAccount(account: account, password: password, email: email)
+            }
+        }
+    }
+
+    /// 成功後要輸入信箱收到的驗證碼。
+    func register(_ form: Registration) async -> String? {
+        await reasonOfFailure {
+            let sent: Sent = try await post("register", form)
+            pending = PendingAccount(account: form.account, password: form.password, email: sent.email)
+        }
+    }
+
+    func verify(code: String) async -> String? {
+        guard let pending else { return nil }
+        return await reasonOfFailure {
+            open(try await post("verify", ["account": pending.account, "password": pending.password, "code": code]))
+        }
+    }
+
+    func resendCode() async -> String? {
+        guard let pending else { return nil }
+        return await reasonOfFailure {
+            let _: Sent = try await post("verify/resend", ["account": pending.account, "password": pending.password])
+        }
+    }
+
+    /// 從 Google 回來：註冊過就登入，否則帶著姓名與信箱去填註冊表單。
+    func finishGoogle(_ callback: URL, verifier: String) async -> String? {
+        let items = URLComponents(url: callback, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        guard let ticket = items.first(where: { $0.name == "google" })?.value else {
+            let isCancelled = items.contains { $0.name == "google_error" && $0.value == "cancelled" }
+            return isCancelled ? Self.googleCancelled : Self.googleFailed
+        }
+        return await reasonOfFailure {
+            let result: GoogleResult = try await post("google", ["ticket": ticket, "verifier": verifier])
+            if let token = result.token, let profile = result.profile {
+                open(Session(token: token, profile: profile))
+            } else {
+                googleUser = GoogleUser(ticket: ticket, verifier: verifier, email: result.email ?? "", name: result.name ?? "")
+            }
+        }
+    }
+
+    func register(_ form: Registration, google: GoogleUser) async -> String? {
+        await reasonOfFailure {
+            open(try await post("google/register", GoogleRegistration(
+                ticket: google.ticket, verifier: google.verifier, account: form.account, password: form.password,
+                name: form.name, gender: form.gender, phone: form.phone, birthday: form.birthday, address: form.address
+            )))
         }
     }
 
@@ -74,6 +146,36 @@ final class AccountStore {
     private struct Session: Decodable {
         let token: String
         let profile: Member
+    }
+
+    /// 驗證碼寄到的信箱。
+    private struct Sent: Decodable {
+        let email: String
+    }
+
+    /// 註冊過時有 token 與 profile，否則有 email 與 name。
+    private struct GoogleResult: Decodable {
+        let token: String?
+        let profile: Member?
+        let email: String?
+        let name: String?
+    }
+
+    private struct GoogleRegistration: Encodable {
+        let ticket, verifier, account, password, name: String
+        let gender: Gender
+        let phone, birthday, address: String
+    }
+
+    private func post<Value: Decodable>(_ path: String, _ body: some Encodable) async throws -> Value {
+        try await APIClient.send("POST", "account/\(path)", body: .json(JSONEncoder().encode(body)))
+    }
+
+    private func open(_ session: Session) {
+        keep(session.token)
+        member = session.profile
+        pending = nil
+        googleUser = nil
     }
 
     private static let unknownReason = "發生問題，請稍後再試"
