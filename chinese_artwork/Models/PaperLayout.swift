@@ -6,6 +6,7 @@
 //  網站（paper.ts）與 Android（PaperLayout.kt）使用相同的數字，三邊要一起改。
 //
 
+import CoreGraphics
 import Foundation
 
 struct PaperLayout {
