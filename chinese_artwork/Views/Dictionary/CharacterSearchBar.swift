@@ -13,11 +13,17 @@ struct CharacterSearchBar: View {
     let store: CharacterStore
     /// 正文與落款的切換；沒有開啟落款時為 nil。
     let part: Binding<WritingPart>?
+    /// 落款有兩行時，各有一個輸入框。
+    let lines: SignatureLines
     @Environment(ContentStore.self) private var content
 
     /// 按下「查字」才送出，輸入法選字途中不會一直換結果。
     @State private var draft = ""
-    @FocusState private var isFocused: Bool
+    /// 落款的第二行。
+    @State private var secondDraft = ""
+    @FocusState private var focusedLine: SignatureLines?
+
+    private var isSigning: Bool { part?.wrappedValue == .signature }
 
     var body: some View {
         VStack(spacing: 4) {
@@ -26,20 +32,12 @@ struct CharacterSearchBar: View {
                     .frame(maxWidth: 420)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            HStack(spacing: 8) {
-                Image(systemName: "magnifyingglass").foregroundStyle(palette.ink3)
-                TextField(part?.wrappedValue == .signature ? "輸入落款的字" : "輸入想寫的字", text: $draft)
-                    .textFieldStyle(.plain)
-                    .focused($isFocused)
-                    .submitLabel(.search)
-                    .onSubmit(search)
-                Button("查字", action: search)
-                    .buttonStyle(SealButtonStyle(height: 36, padding: 16))
+            if lines == .two {
+                field("落款第一行", text: $draft, line: .one)
+                field("落款第二行", text: $secondDraft, line: .two)
+            } else {
+                field(isSigning ? "輸入落款的字" : "輸入想寫的字", text: $draft, line: .one)
             }
-            .padding(.leading, 14)
-            .padding(.trailing, 4)
-            .frame(minHeight: Layout.tapTarget)
-            .background(palette.surfaceSunken, in: .capsule)
 
             ScrollView(.horizontal) {
                 HStack(spacing: 4) {
@@ -51,13 +49,44 @@ struct CharacterSearchBar: View {
         }
         .padding(8)
         .glassPanel(in: .rect(cornerRadius: Radius.xl, style: .continuous))
-        .onChange(of: store.query, initial: true) { draft = store.query }
-        .onChange(of: part?.wrappedValue) { draft = store.query }
+        .onChange(of: store.query, initial: true, readQuery)
+        .onChange(of: part?.wrappedValue, readQuery)
+        .onChange(of: lines, readQuery)
+    }
+
+    /// 查字的按鈕在最後一個輸入框裡。
+    private func field(_ hint: String, text: Binding<String>, line: SignatureLines) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass").foregroundStyle(palette.ink3)
+            TextField(hint, text: text)
+                .textFieldStyle(.plain)
+                .focused($focusedLine, equals: line)
+                .submitLabel(.search)
+                .onSubmit(search)
+            if line == lines {
+                Button("查字", action: search)
+                    .buttonStyle(SealButtonStyle(height: 36, padding: 16))
+            }
+        }
+        .padding(.leading, 14)
+        .padding(.trailing, 4)
+        .frame(minHeight: Layout.tapTarget)
+        .background(palette.surfaceSunken, in: .capsule)
+    }
+
+    private func readQuery() {
+        guard isSigning else {
+            draft = store.query
+            return
+        }
+        let (first, second) = SignatureText.split(store.query)
+        draft = lines == .two ? first : first + second
+        secondDraft = lines == .two ? second : ""
     }
 
     private func search() {
-        store.query = draft
-        isFocused = false
+        store.query = isSigning ? SignatureText.join(draft, secondDraft) : draft
+        focusedLine = nil
     }
 
     private func chip(_ style: String) -> some View {

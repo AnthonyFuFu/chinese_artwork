@@ -12,6 +12,7 @@ struct LoginForm: View {
     @Environment(AccountStore.self) private var store
 
     let onRegister: () -> Void
+    let onForgot: () -> Void
 
     private enum Focus { case account, password }
 
@@ -51,7 +52,10 @@ struct LoginForm: View {
             .disabled(isBusy)
             .padding(.top, 4)
             if store.options?.google == true { GoogleButton(problem: $problem) }
-            FormLink(text: "還沒有帳號？註冊", action: onRegister)
+            VStack(spacing: 0) {
+                FormLink(text: "還沒有帳號？註冊", action: onRegister)
+                if store.options?.email == true { FormLink(text: "忘記密碼？", action: onForgot) }
+            }
         }
         .padding(24)
         .card()

@@ -18,8 +18,10 @@ struct PaperView: View {
     let layout: PaperLayout
     /// 索引即書寫順序，與 layout.cells 對應。
     let glyphs: [Glyph?]
-    /// 落款的字形，與 layout.signature 對應。
+    /// 落款的字形。
     let signature: [Glyph?]
+    /// 落款每個字的位置，與 signature 對應；放不下的為 nil。
+    let signatureCells: [PaperLayout.Cell?]
     let seals: [SealImage]
     let settings: GridSettings
     let scale: CGFloat
@@ -27,8 +29,8 @@ struct PaperView: View {
     private var isCouplet: Bool { settings.paper == .couplet }
 
     private var filledCount: Int {
-        let written = glyphs.prefix(layout.cells.count) + signature.prefix(layout.signature.count)
-        return written.count { $0 != nil }
+        glyphs.prefix(layout.cells.count).count { $0 != nil }
+            + zip(signatureCells, signature).count { $0.0 != nil && $0.1 != nil }
     }
 
     var body: some View {
@@ -40,15 +42,16 @@ struct PaperView: View {
             }
             ForEach(seals, id: \.place.kind) { seal in
                 let frame = seal.place.frame
-                FittedSeal(url: seal.url)
+                FittedSeal(url: seal.url, clearance: PaperLayout.sealClearance * scale)
                     .frame(width: frame.width * scale, height: frame.height * scale)
                     .position(x: frame.midX * scale, y: frame.midY * scale)
             }
             // 字寫在最上層
             characters(glyphs, in: layout.cells)
-            characters(signature, in: layout.signature)
+            characters(signature, in: signatureCells)
         }
         .frame(width: layout.size.width * scale, height: layout.size.height * scale)
+        .clipped() // 印章四周的留白不超出紙張
         .animation(.smooth(duration: 0.45), value: [glyphs, signature])
         .compositingGroup()
         .shadow(color: .black.opacity(0.14), radius: 8, y: 4)
@@ -56,13 +59,13 @@ struct PaperView: View {
         .accessibilityLabel("\(settings.paper.label)，已填 \(filledCount) 個字")
     }
 
-    private func characters(_ glyphs: [Glyph?], in cells: [PaperLayout.Cell]) -> some View {
+    private func characters(_ glyphs: [Glyph?], in cells: [PaperLayout.Cell?]) -> some View {
         ForEach(Array(zip(cells, glyphs).enumerated()), id: \.offset) { _, item in
-            if let glyph = item.1 {
-                GlyphImage(glyph: glyph, size: item.0.frame.width * 0.9 * scale)
+            if let cell = item.0, let glyph = item.1 {
+                GlyphImage(glyph: glyph, size: cell.frame.width * 0.9 * scale)
                     .id(glyph)
                     .transition(.scale(scale: 0.8).combined(with: .opacity))
-                    .position(x: item.0.frame.midX * scale, y: item.0.frame.midY * scale)
+                    .position(x: cell.frame.midX * scale, y: cell.frame.midY * scale)
             }
         }
     }
@@ -119,11 +122,14 @@ struct PaperView: View {
 /// 印章的圖片：維持長寬比置中，白底會融入紙張。
 struct FittedSeal: View {
     let url: URL?
+    /// 蓋在紙上時，四周多少距離內不畫線；nil 為不處理底下的線。
+    var clearance: CGFloat?
 
     var body: some View {
         AsyncImage(url: url) { phase in
             if let image = phase.image {
                 image.resizable().scaledToFit().blendMode(.multiply)
+                    .background { if let clearance { Pigment.sheet.padding(-clearance) } }
             } else {
                 Color.clear
             }

@@ -139,6 +139,29 @@ enum SignatureLines: Int, Codable, CaseIterable, Identifiable {
     var label: String { self == .one ? "一行" : "二行" }
 }
 
+/// 落款的文字只有一串，以斜線分成第一行與第二行。
+enum SignatureText {
+    private static let lineBreak: Character = "/"
+
+    /// 沒有斜線時全部是第一行。
+    static func split(_ text: String) -> (first: String, second: String) {
+        let first = text.prefix { $0 != lineBreak }
+        return (String(first), text.dropFirst(first.count).filter { $0 != lineBreak })
+    }
+
+    static func join(_ first: String, _ second: String) -> String {
+        let lines = [first, second].map { $0.filter { $0 != lineBreak }.trimmingCharacters(in: .whitespacesAndNewlines) }
+        return lines[1].isEmpty ? lines[0] : lines[0] + String(lineBreak) + lines[1]
+    }
+
+    /// 每一行的字數；沒有開啟落款時為空陣列。
+    static func lengths(of text: String, _ settings: GridSettings) -> [Int] {
+        guard settings.hasSignature else { return [] }
+        let (first, second) = split(text)
+        return settings.signatureLines == .two ? [splitHan(first).count, splitHan(second).count] : [splitHan(text).count]
+    }
+}
+
 /// 集字格與春聯的設定。集字格直書由右至左，最左一列的下方可留白（落款）。
 struct GridSettings: Codable, Equatable {
     static let columnRange = 1...12

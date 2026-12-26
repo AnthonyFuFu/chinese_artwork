@@ -97,6 +97,20 @@ final class AccountStore {
         }
     }
 
+    /// 忘記密碼：把驗證碼寄到註冊時的信箱。
+    func forgotPassword(email: String) async -> String? {
+        await reasonOfFailure {
+            let _: Sent = try await post("password/forgot", ["email": email])
+        }
+    }
+
+    /// 驗證碼正確就換成新密碼並登入。
+    func resetPassword(email: String, code: String, password: String) async -> String? {
+        await reasonOfFailure {
+            open(try await post("password/reset", ["email": email, "code": code, "password": password]))
+        }
+    }
+
     /// 從 Google 回來：註冊過就登入，否則帶著姓名與信箱去填註冊表單。
     func finishGoogle(_ callback: URL, verifier: String) async -> String? {
         let items = URLComponents(url: callback, resolvingAgainstBaseURL: false)?.queryItems ?? []

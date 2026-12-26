@@ -29,6 +29,7 @@ struct DictionaryView: View {
         @Bindable var router = router
         let paper = PaperLayout(gridSettings)
         let hasSignature = gridSettings.hasSignature
+        let signatureLengths = SignatureText.lengths(of: router.signature.query, gridSettings)
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 16, pinnedViews: .sectionHeaders) {
                 header
@@ -38,14 +39,14 @@ struct DictionaryView: View {
                     } else if store.characters.isEmpty {
                         emptyState
                     } else if store.isReady {
-                        results(in: isSigning ? paper.signature : paper.cells)
+                        results(in: isSigning ? paper.placeSignature(signatureLengths) : paper.cells)
                     } else if store.hasFailed {
                         LoadFailedView { Task { await store.loadGlyphs() } }
                     } else {
                         LoadingView()
                     }
                 } header: {
-                    CharacterSearchBar(store: store, part: hasSignature ? $router.writingPart : nil)
+                    CharacterSearchBar(store: store, part: hasSignature ? $router.writingPart : nil, lines: isSigning ? gridSettings.signatureLines : .one)
                 }
             }
             .pageWidth()
@@ -57,7 +58,7 @@ struct DictionaryView: View {
                 PoemGridBar(
                     paper: gridSettings.paper,
                     glyphs: characters.selections + (hasSignature ? router.signature.selections : []),
-                    capacity: paper.cells.count + paper.signature.count
+                    capacity: paper.cells.count + paper.signature.joined().count
                 ) {
                     isGridPresented = true
                 }
@@ -75,6 +76,7 @@ struct DictionaryView: View {
                 layout: paper,
                 glyphs: characters.selections,
                 signature: router.signature.selections,
+                signatureLengths: signatureLengths,
                 settings: Binding { gridSettings } set: { settings in
                     // 剛開啟落款，接著就要輸入落款的字
                     if settings.signature, !gridSettings.signature { router.writingPart = .signature }
@@ -126,14 +128,14 @@ struct DictionaryView: View {
         }
     }
 
-    private func results(in cells: [PaperLayout.Cell]) -> some View {
+    private func results(in cells: [PaperLayout.Cell?]) -> some View {
         let selections = store.selections
         return LazyVStack(spacing: 0) {
             ForEach(store.results) { result in
                 if result.index > 0 { Divider().overlay(palette.hairline) }
                 CharacterRow(
                     result: result,
-                    position: result.index < cells.count ? cells[result.index].label : nil,
+                    position: result.index < cells.count ? cells[result.index]?.label : nil,
                     selectedID: selections[result.index]?.id,
                     isFiltered: !store.categories.isEmpty
                 ) { glyph in

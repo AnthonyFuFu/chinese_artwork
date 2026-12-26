@@ -16,6 +16,8 @@ struct PoemGridPanel: View {
     let glyphs: [Glyph?]
     /// 落款的字形。
     let signature: [Glyph?]
+    /// 落款每一行的字數。
+    let signatureLengths: [Int]
     @Binding var settings: GridSettings
     @Binding var isPresented: Bool
     /// 去輸入落款的字。
@@ -35,8 +37,16 @@ struct PoemGridPanel: View {
 
     /// 放不下的字數。
     private var overflowCount: Int { max(0, glyphs.count - layout.cells.count) }
-    private var signatureOverflowCount: Int {
-        settings.hasSignature ? max(0, signature.count - layout.signature.count) : 0
+    /// 落款放不下時的說明，每一行各自計算。
+    private var signatureOverflows: [String] {
+        signatureLengths.enumerated().compactMap { line, length in
+            let count = length - (line < layout.signature.count ? layout.signature[line].count : 0)
+            guard count > 0 else { return nil }
+            if signatureLengths.count == 1 { return "落款還有 \(count) 個字放不下，請增加空白行或改成二行。" }
+            return line == 0
+                ? "落款第一行還有 \(count) 個字放不下，請移到第二行或增加空白行。"
+                : "落款第二行還有 \(count) 個字放不下，請增加空白行。"
+        }
     }
 
     /// 帳號裡有圖片的印章。
@@ -45,7 +55,7 @@ struct PoemGridPanel: View {
     }
 
     private var sealPlaces: [PaperLayout.SealPlace] {
-        layout.placeSeals(settings, available: availableSeals, signed: settings.hasSignature ? signature.count : 0)
+        layout.placeSeals(settings, available: availableSeals, lengths: signatureLengths)
     }
 
     private var seals: [SealImage] {
@@ -56,7 +66,7 @@ struct PoemGridPanel: View {
 
     /// 落款的字放得下，後面的印章卻放不下。
     private var lacksRoomForSeals: Bool {
-        guard settings.hasSignature, settings.stampsSeals, signatureOverflowCount == 0 else { return false }
+        guard settings.hasSignature, settings.stampsSeals, signatureOverflows.isEmpty else { return false }
         return !availableSeals.intersection([.studio, .name]).isSubset(of: sealPlaces.map(\.kind))
     }
 
@@ -69,8 +79,8 @@ struct PoemGridPanel: View {
                         .font(.footnote)
                         .foregroundStyle(palette.seal)
                 }
-                if signatureOverflowCount > 0 {
-                    Text("落款還有 \(signatureOverflowCount) 個字放不下，請增加空白行\(settings.signatureLines == .one ? "或改成二行。" : "。")")
+                ForEach(signatureOverflows, id: \.self) { hint in
+                    Text(hint)
                         .font(.footnote)
                         .foregroundStyle(palette.seal)
                 }
@@ -122,7 +132,8 @@ struct PoemGridPanel: View {
         GeometryReader { proxy in
             ScrollView([.horizontal, .vertical]) {
                 PaperView(
-                    layout: layout, glyphs: glyphs, signature: signature, seals: seals, settings: settings,
+                    layout: layout, glyphs: glyphs, signature: signature,
+                    signatureCells: layout.placeSignature(signatureLengths), seals: seals, settings: settings,
                     scale: fitScale(in: proxy.size) * zoom
                 )
                     .padding(Self.deskPadding)

@@ -46,6 +46,8 @@ struct PaperLayout {
     private static let seal: CGFloat = 22
     /// 引首章與壓角章常是長方形，最高到寬度的 1.5 倍。
     private static let tallSeal = seal * 1.5
+    /// 印章四周不畫線的距離；印章寬以 1.2 公分計，約 0.3 公分，落款兩方章之間也剛好不留線。
+    static let sealClearance = seal / 4
     /// 落款最後一個字到印章的距離。
     private static let sealMargin: CGFloat = 5
     /// 紙張名稱所佔的高度。
@@ -58,8 +60,8 @@ struct PaperLayout {
     private(set) var blanks: [CGRect] = []
     /// 無框的字與落款，每一行的中心虛線；寬度為 0。
     private(set) var centerLines: [CGRect] = []
-    /// 落款的小字，順序即書寫順序；沒有開啟落款時為空陣列。
-    private(set) var signature: [Cell] = []
+    /// 落款每一行的小字位置，順序即書寫順序；沒有開啟落款時為空陣列。
+    private(set) var signature: [[Cell]] = []
     /// 落款每一行的範圍，寬度為 0、位於中心。
     private var signatureLines: [CGRect] = []
 
@@ -104,31 +106,42 @@ struct PaperLayout {
         }
     }
 
-    /// 落款寫在空白行裡，由右至左；第二行的開頭比第一行低半個字。
+    /// 落款寫在空白行裡，由右至左；第二行的開頭比第一行低半個字，第一行則早一個字結束。
     private mutating func layOutSignature(_ settings: GridSettings, in area: CGRect) {
         let lines = settings.signatureLines.rawValue
         for line in 0..<lines {
             let center = area.midX + Self.linePitch * (CGFloat(lines - 1) / 2 - CGFloat(line))
             let top = Self.small / 2 * CGFloat(line + 1)
-            let count = max(0, Int((area.height - top) / Self.small))
-            signatureLines.append(CGRect(x: center, y: area.minY + top, width: 0, height: max(0, area.height - top)))
-            for index in 0..<count {
+            let height = max(0, area.height - top - (line < lines - 1 ? Self.small : 0))
+            let count = Int(height / Self.small)
+            signatureLines.append(CGRect(x: center, y: area.minY + top, width: 0, height: height))
+            signature.append((0..<count).map { index in
                 let origin = CGPoint(x: center - Self.small / 2, y: area.minY + top + Self.small * CGFloat(index))
-                signature.append(Cell(
+                return Cell(
                     frame: CGRect(origin: origin, size: CGSize(width: Self.small, height: Self.small)),
                     label: lines == 1 ? "落款 第 \(index + 1) 字" : "落款 第 \(line + 1) 行 第 \(index + 1) 字"
-                ))
-            }
+                )
+            })
             if settings.showsSignatureLine, count > 0 {
                 centerLines.append(CGRect(x: center, y: area.minY + top, width: 0, height: Self.small * CGFloat(count)))
             }
         }
     }
 
+    /// 落款每個字的位置，依書寫順序；lengths 為每一行的字數，放不下的字為 nil。
+    func placeSignature(_ lengths: [Int]) -> [Cell?] {
+        lengths.enumerated().flatMap { line, length in
+            (0..<length).map { index -> Cell? in
+                guard line < signature.count, index < signature[line].count else { return nil }
+                return signature[line][index]
+            }
+        }
+    }
+
     /// 印章的位置。引首章蓋在最右邊格線上、第 1 與第 2 格的交界，壓角章在倒數第 2 與第 3 格的交界；
     /// 落款章與姓名章依序接在落款的字後面，相隔半方印章，這一行放不下就換到下一行。
-    /// available 為有圖片的印章，signed 為落款的字數；放不下的印章不會出現在結果裡。
-    func placeSeals(_ settings: GridSettings, available: Set<SealKind>, signed: Int) -> [SealPlace] {
+    /// available 為有圖片的印章，lengths 為落款每一行的字數；放不下的印章不會出現在結果裡。
+    func placeSeals(_ settings: GridSettings, available: Set<SealKind>, lengths: [Int]) -> [SealPlace] {
         guard settings.paper == .grid, settings.stampsSeals else { return [] }
         var places: [SealPlace] = []
         for (kind, row) in [(SealKind.opening, 1), (.corner, settings.rows - 2)] {
@@ -141,11 +154,12 @@ struct PaperLayout {
             )))
         }
 
-        guard !signatureLines.isEmpty, signed <= signature.count else { return places }
+        let signed = placeSignature(lengths)
+        let written = signed.compactMap { $0 }
+        guard !signatureLines.isEmpty, written.count == signed.count else { return places }
         var line = 0
         var y = signatureLines[0].minY
-        if signed > 0 {
-            let last = signature[signed - 1].frame
+        if let last = written.last?.frame {
             line = signatureLines.firstIndex { $0.minX == last.midX } ?? 0
             y = last.maxY + Self.sealMargin
         }

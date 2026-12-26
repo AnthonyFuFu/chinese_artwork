@@ -2,7 +2,7 @@
 //  ProfileView.swift
 //  chinese_artwork
 //
-//  沒有登入時是登入與註冊；登入後可以編輯個人資料、頭像與印章。
+//  沒有登入時是登入、註冊與忘記密碼；登入後可以編輯個人資料、頭像與印章。
 //
 
 import PhotosUI
@@ -11,14 +11,19 @@ import SwiftUI
 struct ProfileView: View {
     @Environment(AccountStore.self) private var account
     @State private var isRegistering = false
+    @State private var isForgetting = false
+    /// 重設密碼的驗證碼寄到的信箱；還沒寄時為 nil。
+    @State private var resetEmail: String?
 
-    private enum Step { case editor, restoring, verify, register, login }
+    private enum Step { case editor, restoring, verify, register, reset, forgot, login }
 
     private var step: Step {
         if account.member != nil { return .editor }
         if account.isRestoring { return .restoring }
         if account.pending != nil { return .verify }
-        return isRegistering || account.googleUser != nil ? .register : .login
+        if isRegistering || account.googleUser != nil { return .register }
+        if resetEmail != nil { return .reset }
+        return isForgetting ? .forgot : .login
     }
 
     var body: some View {
@@ -44,9 +49,15 @@ struct ProfileView: View {
                         account.googleUser = nil
                     }
                         .id(account.googleUser?.ticket)
+                } else if let resetEmail {
+                    PageTitle(title: "忘記密碼", description: "輸入信裡的驗證碼，再設定新的密碼。15 分鐘內有效，沒看到信的話，請找找垃圾郵件。")
+                    ResetForm(email: resetEmail) { self.resetEmail = nil }
+                } else if isForgetting {
+                    PageTitle(title: "忘記密碼", description: "輸入註冊時的電子郵件，我們會寄驗證碼給你。")
+                    ForgotForm { isForgetting = false } onSent: { resetEmail = $0 }
                 } else {
                     PageTitle(title: "登入", description: "登入後可以使用自己的頭像，並把印章蓋在集字格上。")
-                    LoginForm { isRegistering = true }
+                    LoginForm { isRegistering = true } onForgot: { isForgetting = true }
                 }
             }
             .pageWidth()
@@ -54,6 +65,10 @@ struct ProfileView: View {
         }
         .id(step) // 換表單時從頭看起
         .dismissesKeyboardOnScroll()
+        .onChange(of: account.member == nil) { // 重設後會直接登入，下次登出時從登入頁開始
+            isForgetting = false
+            resetEmail = nil
+        }
         .task {
             await account.restore() // 開啟 App 時連不上，進來時再試一次
             if account.member == nil { await account.loadOptions() }
