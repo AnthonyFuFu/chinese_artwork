@@ -44,6 +44,8 @@ final class ContentStore {
     let artists = Remote<[Artist]> { try await APIClient.get("famousArtist") }
     let artworks = Remote<[Artwork]> { try await APIClient.get("famousArtwork") }
     let dynasties = Remote<[Dynasty]> { try await APIClient.get("poetry") }
+    /// 春聯、橫批與四字吉語。
+    let couplets = Remote<[Couplet]> { try await APIClient.get("couplet") }
     /// 字典收錄的書體。
     let scriptStyles = Remote<[String]> { try await APIClient.get("dictionary/styles") }
     let radicals = Remote<RadicalIndex> { RadicalIndex(radicals: try await APIClient.get("dictionary/radicals")) }

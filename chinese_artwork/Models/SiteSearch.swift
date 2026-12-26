@@ -2,7 +2,7 @@
 //  SiteSearch.swift
 //  chinese_artwork
 //
-//  站內搜尋：以關鍵字找藝術家與作品，規則與網站相同。
+//  站內搜尋：以關鍵字找藝術家、作品與春聯，規則與網站相同。
 //
 
 import Foundation
@@ -21,6 +21,14 @@ struct SiteSearch {
 
     func artworks(in artworks: [Artwork]) -> [Artwork] {
         matches(in: artworks, name: \.title) { [$0.creator, $0.era, $0.categoryName, $0.medium, $0.collection] }
+    }
+
+    /// 上下聯、橫批或備註符合的春聯；type 為 nil 時不限類別，沒有關鍵字則全部列出。
+    func couplets(in couplets: [Couplet], type: String?) -> [Couplet] {
+        couplets.filter {
+            (type == nil || $0.type == type)
+                && contains([$0.upper, $0.lower, $0.banner, $0.note].compactMap(\.self).joined(separator: " "))
+        }
     }
 
     /// 名稱符合的排在前面。

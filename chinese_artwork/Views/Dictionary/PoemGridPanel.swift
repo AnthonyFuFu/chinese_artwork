@@ -15,6 +15,7 @@ struct PoemGridPanel: View {
     let glyphs: [Glyph?]
     @Binding var settings: GridSettings
     @Binding var isPresented: Bool
+    let onFindCouplet: () -> Void
 
     @State private var showsControls = false
     @State private var zoom: CGFloat = 1
@@ -137,7 +138,17 @@ struct PoemGridPanel: View {
             .foregroundStyle(palette.ink2)
             .lineLimit(1)
 
-            if showsControls { GridControls(settings: $settings) }
+            if showsControls {
+                GridControls(settings: $settings)
+                if settings.paper == .couplet {
+                    Button(action: onFindCouplet) {
+                        ArrowLabel(text: "找現成的春聯")
+                            .frame(minHeight: Layout.tapTarget)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
         }
     }
 

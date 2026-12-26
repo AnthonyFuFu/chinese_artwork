@@ -11,6 +11,7 @@ struct SettingsView: View {
     @Environment(\.palette) private var palette
     @Environment(ThemeStore.self) private var theme
     @Environment(AccountStore.self) private var account
+    @Environment(AppRouter.self) private var router
 
     var body: some View {
         ScrollView {
@@ -91,6 +92,7 @@ struct SettingsView: View {
             .buttonStyle(.plain)
         }
         .frame(maxWidth: 420, alignment: .leading)
+        .onChange(of: account.gridDefaults) { router.adjustedGrid = nil } // 字典面板改從新的預設值開始
     }
 
     private var profile: some View {

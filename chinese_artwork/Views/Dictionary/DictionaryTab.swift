@@ -2,7 +2,7 @@
 //  DictionaryTab.swift
 //  chinese_artwork
 //
-//  字典分頁：上方切換字典、部首與詩詞。
+//  字典分頁：上方切換字典、部首、詩詞與春聯。
 //
 
 import SwiftUI
@@ -15,6 +15,7 @@ struct DictionaryTab: View {
         case .characters: DictionaryView()
         case .radicals: RadicalView().dictionarySections().pageChrome()
         case .poetry: PoetryView().dictionarySections().pageChrome()
+        case .couplets: CoupletView().dictionarySections().pageChrome()
         }
     }
 }

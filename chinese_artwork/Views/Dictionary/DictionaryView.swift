@@ -16,10 +16,8 @@ struct DictionaryView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     @State private var isGridPresented = false
-    /// 面板上的調整不會改到帳號設定的預設值；nil 代表還沒調整過。
-    @State private var adjustedGrid: GridSettings?
 
-    private var gridSettings: GridSettings { adjustedGrid ?? account.gridDefaults }
+    private var gridSettings: GridSettings { router.adjustedGrid ?? account.gridDefaults }
 
     private let examples = ["永字八法", "天地玄黃", "上善若水"]
 
@@ -63,11 +61,13 @@ struct DictionaryView: View {
             PoemGridPanel(
                 layout: paper,
                 glyphs: store.selections,
-                settings: Binding { gridSettings } set: { adjustedGrid = $0 },
+                settings: Binding { gridSettings } set: { router.adjustedGrid = $0 },
                 isPresented: $isGridPresented
-            )
+            ) {
+                isGridPresented = false
+                router.showDictionary(.couplets)
+            }
         }
-        .onChange(of: account.gridDefaults) { adjustedGrid = nil }
     }
 
     private var header: some View {
@@ -126,6 +126,7 @@ struct DictionaryView: View {
             .padding(.vertical, 24)
             shortcut("不會打的字，從部首找", to: .radicals)
             shortcut("想寫一首詩，從詩詞選", to: .poetry)
+            shortcut("想寫春聯，從現成的選", to: .couplets)
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
