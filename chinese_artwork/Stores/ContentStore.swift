@@ -12,7 +12,8 @@ import Observation
 @Observable
 final class Remote<Value> {
     private(set) var value: Value?
-    private(set) var hasFailed = false
+    /// 載入失敗的原因。
+    private(set) var failure: String?
 
     @ObservationIgnored private var isLoading = false
     @ObservationIgnored private let fetch: () async throws -> Value
@@ -25,12 +26,12 @@ final class Remote<Value> {
     func load() {
         guard value == nil, !isLoading else { return }
         isLoading = true
-        hasFailed = false
+        failure = nil
         Task {
             do {
                 value = try await fetch()
             } catch {
-                hasFailed = true
+                failure = reason(for: error)
             }
             isLoading = false
         }
@@ -42,6 +43,8 @@ final class ContentStore {
     let articles = Remote<[Article]> { try await APIClient.get("news") }
     let banners = Remote<[Banner]> { try await APIClient.get("news/banners") }
     let artists = Remote<[Artist]> { try await APIClient.get("famousArtist") }
+    /// 可以傳訊息、購買作品的藝術家。
+    let residents = Remote<[ResidentArtist]> { try await APIClient.get("resident-artist") }
     let artworks = Remote<[Artwork]> { try await APIClient.get("famousArtwork") }
     let dynasties = Remote<[Dynasty]> { try await APIClient.get("poetry") }
     /// 春聯、橫批與四字吉語。

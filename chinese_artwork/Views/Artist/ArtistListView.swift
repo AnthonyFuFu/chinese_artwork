@@ -2,7 +2,7 @@
 //  ArtistListView.swift
 //  chinese_artwork
 //
-//  藝術家名錄，可依時期篩選。
+//  可以聯絡的駐站藝術家，以及可依時期篩選的歷代名家。
 //
 
 import SwiftUI
@@ -27,7 +27,14 @@ struct ArtistListView: View {
                     glyph: "人"
                 )
                 VStack(alignment: .leading, spacing: 0) {
-                    SectionHead(eyebrow: "ARTISTS", title: "藝術家") {
+                    if let residents = content.residents.value, !residents.isEmpty {
+                        SectionHead(eyebrow: "RESIDENT ARTISTS", title: "駐站藝術家", description: "可以直接傳訊息，詢問或購買他們的作品。")
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 280), spacing: 16)], spacing: 16) {
+                            ForEach(residents) { ResidentCard(artist: $0) }
+                        }
+                        .padding(.bottom, 48)
+                    }
+                    SectionHead(eyebrow: "ARTISTS", title: "歷代名家") {
                         FilterTabs(options: ArtistPeriod.allCases, label: \.label, selection: $router.artistPeriod)
                     }
                     LoadStateView(remote: content.artists)
@@ -40,6 +47,7 @@ struct ArtistListView: View {
             }
             .padding(.top, 8)
         }
+        .onAppear { content.residents.load() }
     }
 }
 

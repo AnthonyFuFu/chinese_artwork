@@ -12,19 +12,28 @@ struct SectionHead<Trailing: View>: View {
     @Environment(\.palette) private var palette
     let eyebrow: String
     let title: String
+    /// 標題下方的說明。
+    var description: String?
     @ViewBuilder var trailing: Trailing
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .bottom, spacing: 16) {
-                heading
-                Spacer(minLength: 0)
-                trailing
+        VStack(alignment: .leading, spacing: 6) {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .bottom, spacing: 16) {
+                    heading
+                    Spacer(minLength: 0)
+                    trailing
+                }
+                VStack(alignment: .leading, spacing: 14) {
+                    heading
+                    ScrollView(.horizontal) { trailing }
+                        .scrollIndicators(.hidden)
+                }
             }
-            VStack(alignment: .leading, spacing: 14) {
-                heading
-                ScrollView(.horizontal) { trailing }
-                    .scrollIndicators(.hidden)
+            if let description {
+                Text(description)
+                    .font(.subheadline)
+                    .foregroundStyle(palette.ink2)
             }
         }
         .padding(.bottom, 20)
@@ -53,8 +62,8 @@ struct SectionHead<Trailing: View>: View {
 }
 
 extension SectionHead where Trailing == EmptyView {
-    init(eyebrow: String, title: String) {
-        self.init(eyebrow: eyebrow, title: title) { EmptyView() }
+    init(eyebrow: String, title: String, description: String? = nil) {
+        self.init(eyebrow: eyebrow, title: title, description: description) { EmptyView() }
     }
 }
 

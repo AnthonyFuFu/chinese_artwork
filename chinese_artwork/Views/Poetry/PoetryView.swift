@@ -56,7 +56,7 @@ struct PoetryView: View {
                 }
             }
             .pageWidth()
-            .padding(.bottom, 88) // 讓出客服按鈕
+            .padding(.bottom, 40)
         }
         .onGeometryChange(for: Bool.self) { $0.size.width > 900 } action: { isWide = $0 }
     }

@@ -15,6 +15,28 @@ struct APIError: Error {
     var unverifiedEmail: String?
 }
 
+/// 可以給使用者看的失敗原因；依種類說明，使用者才知道要檢查什麼。
+func reason(for error: Error, now: Date = .now) -> String {
+    if let error = error as? APIError {
+        return error.reason ?? "伺服器發生問題（\(error.status)），請稍後再試。"
+    }
+    guard let error = error as? URLError else { return "看不懂伺服器回傳的資料，請更新到最新版的 App。" }
+    switch error.code {
+    case .notConnectedToInternet, .cannotFindHost, .dnsLookupFailed, .dataNotAllowed:
+        return "找不到伺服器。請確認這台裝置已經連上網路，瀏覽器也能打開網頁。"
+    case .secureConnectionFailed, .serverCertificateHasBadDate, .serverCertificateNotYetValid, .serverCertificateUntrusted:
+        // 憑證還沒生效或已過期，多半是裝置的時間不對
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy/M/d H:mm"
+        return "無法建立安全連線。這台裝置的時間是 \(formatter.string(from: now))，如果不對，請到系統設定改成自動設定時間。"
+    case .timedOut:
+        return "伺服器太久沒有回應，請確認網路後再試一次。"
+    default:
+        return "連不上伺服器，請確認網路後再試一次。"
+    }
+}
+
 enum APIClient {
     enum Body {
         case json(Data)
@@ -32,7 +54,7 @@ enum APIClient {
 
         let (data, response) = try await URLSession.shared.data(from: url)
         guard let status = (response as? HTTPURLResponse)?.statusCode, (200..<300).contains(status) else {
-            throw URLError(.badServerResponse)
+            throw APIError(status: (response as? HTTPURLResponse)?.statusCode ?? 0, reason: nil)
         }
         return try JSONDecoder().decode(Value.self, from: data)
     }

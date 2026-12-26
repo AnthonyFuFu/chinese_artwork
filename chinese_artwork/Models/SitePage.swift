@@ -17,6 +17,9 @@ struct SitePage: Decodable, Hashable, Identifiable {
     struct Link: Decodable, Hashable {
         let label: String
         let url: URL
+
+        /// 開啟 App 裡的意見回報，其他用瀏覽器開啟。
+        var opensFeedback: Bool { url.absoluteString == "feedback" }
     }
 
     let id: String

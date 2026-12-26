@@ -37,10 +37,20 @@ struct PageStack<Content: View>: View {
             ArticleView(article: article, collection: collection)
         case .sitePage(let page):
             SitePageView(page: page)
+        case .resident(let id):
+            ResidentArtistView(id: id)
+        case .messages:
+            MessagesView()
+        case .chat(let target):
+            ChatView(target: target)
         case .profile:
             ProfileView()
+        case .logIn:
+            ProfileView(closesAfterLogIn: true)
         case .settings:
             SettingsView()
+        case .feedback:
+            FeedbackView()
         }
     }
 }
@@ -51,15 +61,15 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// 分頁首頁的宣紙背景與客服按鈕。有側邊面板的頁面要在加上面板之前套用，才不會互相遮住。
+    /// 分頁首頁的宣紙背景。
     func pageChrome() -> some View {
         background { PaperBackground() }
-            .overlay(alignment: .bottomTrailing) { ChatButton() }
     }
 }
 
 private struct AccountMenu: View {
     @Environment(AccountStore.self) private var account
+    @Environment(ChatStore.self) private var chat
     @Binding var path: [Route]
 
     var body: some View {
@@ -70,14 +80,17 @@ private struct AccountMenu: View {
                 } else {
                     Button("個人資料與印章", systemImage: "pencil") { path.append(.profile) }
                 }
+                Button(chat.unread > 0 ? "訊息（\(chat.unread) 則未讀）" : "訊息", systemImage: "bubble.left.and.bubble.right") { path.append(.messages) }
                 Button("設定", systemImage: "gearshape") { path.append(.settings) }
+                Button("意見回報", systemImage: "envelope") { path.append(.feedback) }
             }
             if account.member != nil {
                 Button("登出", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) { account.logOut() }
             }
         } label: {
             AvatarView(member: account.member, size: 32)
+                .overlay(alignment: .topTrailing) { UnreadBadge(count: chat.unread).accessibilityHidden(true) }
         }
-        .accessibilityLabel("帳號選單：\(account.member?.name ?? "尚未登入")")
+        .accessibilityLabel("帳號選單：\(account.member?.name ?? "尚未登入")" + (chat.unread > 0 ? "，\(chat.unread) 則未讀" : ""))
     }
 }

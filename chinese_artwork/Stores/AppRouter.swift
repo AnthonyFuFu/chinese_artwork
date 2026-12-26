@@ -34,8 +34,14 @@ enum WritingPart: String, CaseIterable, Identifiable {
 enum Route: Hashable {
     case article(Article, ArticleCollection)
     case sitePage(SitePage)
+    case resident(ResidentArtist.ID)
+    case messages
+    case chat(ChatTarget)
     case profile
+    /// 登入後回到前一頁。
+    case logIn
     case settings
+    case feedback
 }
 
 @Observable

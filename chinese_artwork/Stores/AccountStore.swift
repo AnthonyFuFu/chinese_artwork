@@ -138,7 +138,7 @@ final class AccountStore {
     }
 
     func save(name: String, email: String) async -> String? {
-        guard let body = try? JSONEncoder().encode(["name": name, "email": email]) else { return Self.unknownReason }
+        guard let body = try? JSONEncoder().encode(["name": name, "email": email]) else { return "發生問題，請稍後再試" }
         return await send("PUT", "account", body: .json(body))
     }
 
@@ -148,6 +148,14 @@ final class AccountStore {
 
     func removeImage(_ slot: ImageSlot) async -> String? {
         await send("DELETE", "account/images/\(slot.path)")
+    }
+
+    /// 寄給管理員的意見回報，不用登入。
+    func sendFeedback(_ kind: FeedbackKind, content: String, email: String) async -> String? {
+        await reasonOfFailure {
+            let feedback = Feedback(type: kind, content: content, email: email, source: "ios")
+            let _: Empty = try await request("POST", "feedback", body: .json(JSONEncoder().encode(feedback)))
+        }
     }
 
     func logOut() {
@@ -181,6 +189,13 @@ final class AccountStore {
         let phone, birthday, address: String
     }
 
+    private struct Feedback: Encodable {
+        let type: FeedbackKind
+        let content, email, source: String
+    }
+
+    private struct Empty: Decodable {}
+
     private func post<Value: Decodable>(_ path: String, _ body: some Encodable) async throws -> Value {
         try await APIClient.send("POST", "account/\(path)", body: .json(JSONEncoder().encode(body)))
     }
@@ -192,18 +207,22 @@ final class AccountStore {
         googleUser = nil
     }
 
-    private static let unknownReason = "發生問題，請稍後再試"
-
     private func send(_ method: String, _ path: String, body: APIClient.Body? = nil) async -> String? {
         let sent = token
         return await reasonOfFailure {
-            do {
-                let profile: Member = try await APIClient.send(method, path, token: sent, body: body)
-                if token == sent { member = profile } // 等待期間可能已經登出
-            } catch let error as APIError {
-                if error.status == 401, token == sent { logOut() } // 過期，或在別處換過密碼
-                throw error
-            }
+            let profile: Member = try await request(method, path, body: body)
+            if token == sent { member = profile } // 等待期間可能已經登出
+        }
+    }
+
+    /// 以目前的登入身分送出請求；登入過期，或在別處換過密碼時會登出。
+    func request<Value: Decodable>(_ method: String, _ path: String, body: APIClient.Body? = nil) async throws -> Value {
+        let sent = token
+        do {
+            return try await APIClient.send(method, path, token: sent, body: body)
+        } catch let error as APIError {
+            if error.status == 401, token == sent { logOut() }
+            throw error
         }
     }
 
@@ -211,12 +230,8 @@ final class AccountStore {
         do {
             try await work()
             return nil
-        } catch let error as APIError {
-            return error.reason ?? Self.unknownReason
-        } catch is URLError {
-            return "連不上伺服器，請稍後再試"
         } catch {
-            return Self.unknownReason
+            return reason(for: error)
         }
     }
 

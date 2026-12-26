@@ -8,7 +8,7 @@
 import Foundation
 
 /// 登入中的帳號，會員與藝術家共用；圖片是後端的路徑，沒有時為 nil。
-struct Member: Decodable, Equatable {
+struct Member: Decodable, Equatable, Identifiable {
     enum Kind: String, Decodable {
         case member, artist
 
@@ -23,6 +23,9 @@ struct Member: Decodable, Equatable {
     let canRename: Bool
     let avatarUrl: String?
     let seals: Seals
+
+    /// 會員與藝術家可能有相同的帳號名稱。
+    var id: String { "\(kind.rawValue):\(account)" }
 
     struct Seals: Decodable, Equatable {
         let opening: String?

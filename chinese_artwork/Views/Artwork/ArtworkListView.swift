@@ -97,7 +97,7 @@ struct ArtworkCard: View {
 }
 
 /// 直書的題簽，像線裝書封面。
-private struct TitleSlip: View {
+struct TitleSlip: View {
     let title: String
 
     var body: some View {

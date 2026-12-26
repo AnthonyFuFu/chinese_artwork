@@ -20,7 +20,8 @@ final class CharacterStore {
     /// 勾選的書體，空集合代表全部。
     private(set) var categories: Set<String> = []
 
-    private(set) var hasFailed = false
+    /// 查詢失敗的原因。
+    private(set) var failure: String?
 
     /// 查過的字；字典沒有收錄的字為空陣列。
     private var glyphs: [String: [Glyph]] = [:]
@@ -55,7 +56,7 @@ final class CharacterStore {
 
     /// 向後端查詢還沒查過的字。
     func loadGlyphs() async {
-        hasFailed = false
+        failure = nil
         let missing = Set(characters).filter { glyphs[$0] == nil }.sorted()
         for start in stride(from: 0, to: missing.count, by: Self.batchSize) {
             let batch = missing[start..<min(start + Self.batchSize, missing.count)]
@@ -68,7 +69,7 @@ final class CharacterStore {
                 for entry in entries { glyphs[entry.character] = entry.glyphs }
             } catch {
                 // 查詢途中又換了文字時會被取消，由新的查詢接手
-                if !Task.isCancelled { hasFailed = true }
+                if !Task.isCancelled { failure = reason(for: error) }
                 return
             }
         }

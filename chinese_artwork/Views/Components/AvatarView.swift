@@ -10,14 +10,25 @@ import SwiftUI
 struct AvatarView: View {
     @Environment(\.palette) private var palette
     /// nil 為尚未登入，顯示人像。
-    let member: Member?
-    var size: CGFloat = 36
+    let name: String?
+    let imagePath: String?
+    let size: CGFloat
+
+    init(name: String?, imagePath: String?, size: CGFloat = 36) {
+        self.name = name
+        self.imagePath = imagePath
+        self.size = size
+    }
+
+    init(member: Member?, size: CGFloat = 36) {
+        self.init(name: member?.name, imagePath: member?.avatarUrl, size: size)
+    }
 
     var body: some View {
         Group {
-            if let member {
-                RemoteImage(url: APIClient.imageURL(member.avatarUrl)) {
-                    Text(member.name.prefix(1)).font(.brushFixed(size: size * 0.46))
+            if let name {
+                RemoteImage(url: APIClient.imageURL(imagePath)) {
+                    Text(name.prefix(1)).font(.brushFixed(size: size * 0.46))
                 }
             } else {
                 Image(systemName: "person.fill").font(.system(size: size * 0.46))

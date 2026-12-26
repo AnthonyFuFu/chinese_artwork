@@ -40,8 +40,8 @@ struct DictionaryView: View {
                         emptyState
                     } else if store.isReady {
                         results(in: isSigning ? paper.placeSignature(signatureLengths) : paper.cells)
-                    } else if store.hasFailed {
-                        LoadFailedView { Task { await store.loadGlyphs() } }
+                    } else if let failure = store.failure {
+                        LoadFailedView(reason: failure) { Task { await store.loadGlyphs() } }
                     } else {
                         LoadingView()
                     }
@@ -50,7 +50,7 @@ struct DictionaryView: View {
                 }
             }
             .pageWidth()
-            .padding(.bottom, isGridPresented ? 88 : 16) // 讓出客服按鈕；收合的集字格已和它並排
+            .padding(.bottom, 16)
         }
         .dismissesKeyboardOnScroll()
         .safeAreaInset(edge: .bottom) {
@@ -62,8 +62,7 @@ struct DictionaryView: View {
                 ) {
                     isGridPresented = true
                 }
-                .padding(.leading, Layout.gutter)
-                .padding(.trailing, 74) // 讓出客服按鈕
+                .padding(.horizontal, Layout.gutter)
                 .padding(.bottom, 15)
             }
         }

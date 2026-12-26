@@ -13,6 +13,7 @@ struct ContentView: View {
     @Environment(ThemeStore.self) private var theme
     @Environment(AppRouter.self) private var router
     @Environment(AccountStore.self) private var account
+    @Environment(ChatStore.self) private var chat
 
     var body: some View {
         @Bindable var router = router
@@ -42,15 +43,17 @@ struct ContentView: View {
         .typesettingLanguage(.init(languageCode: .chinese, script: .hanTraditional, region: .taiwan))
         .preferredColorScheme(palette.isDark ? .dark : .light)
         .task { await account.restore() }
+        .task(id: account.member?.id) { await chat.watch() }
     }
 }
 
 #Preview {
+    let account = AccountStore()
     ContentView()
         .environment(ThemeStore())
-        .environment(AccountStore())
+        .environment(account)
         .environment(ContentStore())
         .environment(CharacterStore())
-        .environment(ChatStore())
+        .environment(ChatStore(account: account))
         .environment(AppRouter())
 }

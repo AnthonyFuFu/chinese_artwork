@@ -31,12 +31,11 @@ struct SitePageView: View {
                             .accessibilityAddTraits(.isHeader)
                         ForEach(section.paragraphs, id: \.self) { paragraph($0) }
                         ForEach(section.links, id: \.url) { link in
-                            Link(destination: link.url) {
-                                Text("\(link.label) →")
-                                    .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(palette.seal)
-                                    .frame(minHeight: 44)
-                                    .contentShape(.rect)
+                            if link.opensFeedback {
+                                NavigationLink(value: Route.feedback) { label(link.label) }
+                                    .buttonStyle(.plain)
+                            } else {
+                                Link(destination: link.url) { label(link.label) }
                             }
                         }
                     }
@@ -53,6 +52,14 @@ struct SitePageView: View {
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
+    }
+
+    private func label(_ text: String) -> some View {
+        Text("\(text) →")
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(palette.seal)
+            .frame(minHeight: Layout.tapTarget)
+            .contentShape(.rect)
     }
 
     private func paragraph(_ text: String) -> some View {

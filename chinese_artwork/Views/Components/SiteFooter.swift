@@ -51,6 +51,8 @@ struct SiteFooter: View {
                         NavigationLink(value: Route.sitePage(page)) { linkLabel(page.title) }
                             .buttonStyle(.plain)
                     }
+                    NavigationLink(value: Route.feedback) { linkLabel("意見回報") }
+                        .buttonStyle(.plain)
                 }
             }
 
@@ -67,7 +69,7 @@ struct SiteFooter: View {
             RoundedRectangle(cornerRadius: Radius.lg, style: .continuous).strokeBorder(palette.hairline)
         }
         .padding(.top, 48)
-        .padding(.bottom, 88) // 讓出客服按鈕
+        .padding(.bottom, 40)
         .onAppear { content.artworks.load() }
     }
 

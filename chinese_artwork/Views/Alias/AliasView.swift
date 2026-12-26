@@ -60,7 +60,7 @@ struct AliasView: View {
                 }
             }
             .pageWidth()
-            .padding(.bottom, 88) // 讓出客服按鈕
+            .padding(.bottom, 40)
         }
         .dismissesKeyboardOnScroll()
     }

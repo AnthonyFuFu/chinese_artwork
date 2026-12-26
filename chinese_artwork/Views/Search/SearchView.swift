@@ -53,7 +53,7 @@ struct SearchView: View {
             }
             .pageWidth()
             .padding(.top, 16)
-            .padding(.bottom, 88) // 讓出客服按鈕
+            .padding(.bottom, 40)
         }
         .dismissesKeyboardOnScroll()
         .searchable(text: $text, prompt: "搜尋藝術品或藝術家")

@@ -10,6 +10,9 @@ import SwiftUI
 
 struct ProfileView: View {
     @Environment(AccountStore.self) private var account
+    @Environment(\.dismiss) private var dismiss
+    var closesAfterLogIn = false
+
     @State private var isRegistering = false
     @State private var isForgetting = false
     /// 重設密碼的驗證碼寄到的信箱；還沒寄時為 nil。
@@ -68,6 +71,7 @@ struct ProfileView: View {
         .onChange(of: account.member == nil) { // 重設後會直接登入，下次登出時從登入頁開始
             isForgetting = false
             resetEmail = nil
+            if closesAfterLogIn, account.member != nil { dismiss() }
         }
         .task {
             await account.restore() // 開啟 App 時連不上，進來時再試一次

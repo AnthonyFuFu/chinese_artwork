@@ -12,8 +12,8 @@ struct LoadStateView<Value>: View {
 
     var body: some View {
         Group {
-            if remote.hasFailed {
-                LoadFailedView { remote.load() }
+            if let failure = remote.failure {
+                LoadFailedView(reason: failure) { remote.load() }
             } else if remote.value == nil {
                 LoadingView()
             }
@@ -32,14 +32,16 @@ struct LoadingView: View {
 
 struct LoadFailedView: View {
     @Environment(\.palette) private var palette
+    let reason: String
     let retry: () -> Void
 
     var body: some View {
         VStack(spacing: 14) {
-            Text("目前無法取得資料，請確認網路後再試一次。")
+            Text(reason)
                 .font(.subheadline)
                 .foregroundStyle(palette.ink2)
                 .multilineTextAlignment(.center)
+                .frame(maxWidth: 420)
             Button("重新載入", action: retry)
                 .buttonStyle(SealButtonStyle())
         }
