@@ -10,11 +10,18 @@ import SwiftUI
 
 struct PoemGridPanel: View {
     @Environment(\.palette) private var palette
+    @Environment(AccountStore.self) private var account
     let layout: PaperLayout
     /// 各格要顯示的字形，索引即書寫順序。
     let glyphs: [Glyph?]
+    /// 落款的字形。
+    let signature: [Glyph?]
     @Binding var settings: GridSettings
     @Binding var isPresented: Bool
+    /// 去輸入落款的字。
+    let onSign: () -> Void
+    /// 去登入或上傳印章。
+    let onAccount: () -> Void
     let onFindCouplet: () -> Void
 
     @State private var showsControls = false
@@ -28,6 +35,30 @@ struct PoemGridPanel: View {
 
     /// 放不下的字數。
     private var overflowCount: Int { max(0, glyphs.count - layout.cells.count) }
+    private var signatureOverflowCount: Int {
+        settings.hasSignature ? max(0, signature.count - layout.signature.count) : 0
+    }
+
+    /// 帳號裡有圖片的印章。
+    private var availableSeals: Set<SealKind> {
+        Set(SealKind.allCases.filter { account.member?.seals[$0] != nil })
+    }
+
+    private var sealPlaces: [PaperLayout.SealPlace] {
+        layout.placeSeals(settings, available: availableSeals, signed: settings.hasSignature ? signature.count : 0)
+    }
+
+    private var seals: [SealImage] {
+        sealPlaces.compactMap { place in
+            APIClient.imageURL(account.member?.seals[place.kind]).map { SealImage(place: place, url: $0) }
+        }
+    }
+
+    /// 落款的字放得下，後面的印章卻放不下。
+    private var lacksRoomForSeals: Bool {
+        guard settings.hasSignature, settings.stampsSeals, signatureOverflowCount == 0 else { return false }
+        return !availableSeals.intersection([.studio, .name]).isSubset(of: sealPlaces.map(\.kind))
+    }
 
     var body: some View {
         GeometryReader { proxy in
@@ -35,6 +66,16 @@ struct PoemGridPanel: View {
                 header
                 if overflowCount > 0 {
                     Text("還有 \(overflowCount) 個字放不下\(settings.paper == .grid ? "，請增加列數或行數。" : "。")")
+                        .font(.footnote)
+                        .foregroundStyle(palette.seal)
+                }
+                if signatureOverflowCount > 0 {
+                    Text("落款還有 \(signatureOverflowCount) 個字放不下，請增加空白行\(settings.signatureLines == .one ? "或改成二行。" : "。")")
+                        .font(.footnote)
+                        .foregroundStyle(palette.seal)
+                }
+                if lacksRoomForSeals {
+                    Text("落款後面放不下印章，請增加空白行。")
                         .font(.footnote)
                         .foregroundStyle(palette.seal)
                 }
@@ -80,7 +121,10 @@ struct PoemGridPanel: View {
     private var desk: some View {
         GeometryReader { proxy in
             ScrollView([.horizontal, .vertical]) {
-                PaperView(layout: layout, glyphs: glyphs, settings: settings, scale: fitScale(in: proxy.size) * zoom)
+                PaperView(
+                    layout: layout, glyphs: glyphs, signature: signature, seals: seals, settings: settings,
+                    scale: fitScale(in: proxy.size) * zoom
+                )
                     .padding(Self.deskPadding)
                     .frame(minWidth: proxy.size.width, minHeight: proxy.size.height)
             }
@@ -140,16 +184,22 @@ struct PoemGridPanel: View {
 
             if showsControls {
                 GridControls(settings: $settings)
-                if settings.paper == .couplet {
-                    Button(action: onFindCouplet) {
-                        ArrowLabel(text: "找現成的春聯")
-                            .frame(minHeight: Layout.tapTarget)
-                            .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
+                if settings.paper == .couplet { link("找現成的春聯", action: onFindCouplet) }
+                if settings.hasSignature { link("輸入落款的字", action: onSign) }
+                if settings.paper == .grid, settings.stampsSeals, availableSeals.isEmpty {
+                    link(account.member == nil ? "登入後蓋上我的印章" : "上傳我的印章", action: onAccount)
                 }
             }
         }
+    }
+
+    private func link(_ text: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            ArrowLabel(text: text)
+                .frame(minHeight: Layout.tapTarget)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
     }
 
     private func tool(_ label: String, symbol: String, action: @escaping () -> Void) -> some View {

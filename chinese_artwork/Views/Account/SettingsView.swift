@@ -2,7 +2,7 @@
 //  SettingsView.swift
 //  chinese_artwork
 //
-//  帳號設定：色調、集字格預設值與個人資料入口。
+//  設定：色調、集字格預設值與個人資料入口。
 //
 
 import SwiftUI
@@ -16,7 +16,7 @@ struct SettingsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                PageTitle(title: "帳號設定", description: "變更會立即套用，並記在這台裝置。")
+                PageTitle(title: "設定", description: "變更會立即套用，並記在這台裝置。")
                 VStack(alignment: .leading, spacing: 0) {
                     tones.padding(20)
                     Divider().overlay(palette.hairline)
@@ -102,16 +102,17 @@ struct SettingsView: View {
                 HStack(spacing: 14) {
                     AvatarView(member: account.member, size: 52)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(account.member.displayName)
+                        Text(account.member?.name ?? "尚未登入")
                             .font(.body.weight(.semibold))
                             .foregroundStyle(palette.ink)
-                        Text(account.member.email)
+                            .lineLimit(1)
+                        Text(account.member?.email ?? "登入後可以使用自己的頭像，並把印章蓋在集字格上。")
                             .font(.subheadline)
                             .foregroundStyle(palette.ink3)
+                            .multilineTextAlignment(.leading)
                     }
-                    .lineLimit(1)
                     Spacer(minLength: 0)
-                    ArrowLabel(text: "編輯")
+                    ArrowLabel(text: account.member == nil ? "登入" : "編輯")
                 }
                 .contentShape(.rect)
             }

@@ -85,6 +85,6 @@ nonisolated extension Color {
 }
 
 extension EnvironmentValues {
-    /// 目前色調的顏色；在子畫面覆寫即可局部換色（例如帳號設定的色調預覽）。
+    /// 目前色調的顏色；在子畫面覆寫即可局部換色（例如設定頁的色調預覽）。
     @Entry var palette = Palette()
 }

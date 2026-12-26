@@ -2,7 +2,7 @@
 //  SiteSearch.swift
 //  chinese_artwork
 //
-//  站內搜尋：以關鍵字找藝術家、作品與春聯，規則與網站相同。
+//  站內搜尋：以關鍵字找藝術家、作品、春聯與雅稱，規則與網站相同。
 //
 
 import Foundation
@@ -28,6 +28,16 @@ struct SiteSearch {
         couplets.filter {
             (type == nil || $0.type == type)
                 && contains([$0.upper, $0.lower, $0.banner, $0.note].compactMap(\.self).joined(separator: " "))
+        }
+    }
+
+    /// 雅稱、備註或所指的時間符合的雅稱，沒有符合的組別不列出。
+    func aliases(in groups: [AliasGroup]) -> [AliasGroup] {
+        groups.compactMap { group in
+            let names = group.names.filter { alias in
+                contains([group.title, alias.name, alias.note ?? ""].joined(separator: " "))
+            }
+            return names.isEmpty ? nil : AliasGroup(period: group.period, title: group.title, names: names)
         }
     }
 

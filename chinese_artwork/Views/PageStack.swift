@@ -15,6 +15,7 @@ struct PageStack<Content: View>: View {
     var body: some View {
         NavigationStack(path: $path) {
             content
+                .environment(\.openRoute) { path.append($0) }
                 .toolbar {
                     ToolbarItem(placement: .navigation) { BrandTitle() }
                     ToolbarItem(placement: .primaryAction) { AccountMenu(path: $path) }
@@ -44,6 +45,11 @@ struct PageStack<Content: View>: View {
     }
 }
 
+extension EnvironmentValues {
+    /// 在目前的分頁推入一頁；給不在導覽堆疊裡的面板使用。
+    @Entry var openRoute: (Route) -> Void = { _ in }
+}
+
 extension View {
     /// 分頁首頁的宣紙背景與客服按鈕。有側邊面板的頁面要在加上面板之前套用，才不會互相遮住。
     func pageChrome() -> some View {
@@ -58,13 +64,20 @@ private struct AccountMenu: View {
 
     var body: some View {
         Menu {
-            Section(account.member.email) {
-                Button("編輯個人資料", systemImage: "pencil") { path.append(.profile) }
-                Button("帳號設定", systemImage: "gearshape") { path.append(.settings) }
+            Section(account.member?.email ?? "尚未登入") {
+                if account.member == nil {
+                    Button("登入", systemImage: "person.crop.circle") { path.append(.profile) }
+                } else {
+                    Button("個人資料與印章", systemImage: "pencil") { path.append(.profile) }
+                }
+                Button("設定", systemImage: "gearshape") { path.append(.settings) }
+            }
+            if account.member != nil {
+                Button("登出", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) { account.logOut() }
             }
         } label: {
             AvatarView(member: account.member, size: 32)
         }
-        .accessibilityLabel("帳號選單：\(account.member.displayName)")
+        .accessibilityLabel("帳號選單：\(account.member?.name ?? "尚未登入")")
     }
 }

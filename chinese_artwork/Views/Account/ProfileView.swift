@@ -2,54 +2,81 @@
 //  ProfileView.swift
 //  chinese_artwork
 //
-//  個人資料：頭像、顯示名稱、姓名與電子郵件。
+//  沒有登入時是登入表單；登入後可以編輯個人資料、頭像與印章。
 //
 
 import PhotosUI
 import SwiftUI
 
 struct ProfileView: View {
-    @Environment(\.palette) private var palette
     @Environment(AccountStore.self) private var account
-
-    private struct Message {
-        let text: String
-        var isError = false
-    }
-
-    @State private var draft = Member()
-    @State private var pickedPhoto: PhotosPickerItem?
-    /// 按過儲存後才顯示欄位錯誤，剛打開時不會滿江紅。
-    @State private var showsErrors = false
-    @State private var message: Message?
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                PageTitle(title: "個人資料", description: "顯示名稱與頭像會出現在右上角的帳號選單。")
-                VStack(spacing: 28) {
-                    avatar
-                    fields
+                if let member = account.member {
+                    PageTitle(title: "個人資料", description: "頭像會出現在右上角，印章會蓋在集字格上。")
+                    ProfileEditor(member: member)
+                        .id(member.account)
+                } else if account.isRestoring {
+                    LoadingView()
+                } else {
+                    PageTitle(title: "登入", description: "登入後可以使用自己的頭像，並把印章蓋在集字格上。")
+                    LoginForm()
                 }
-                .padding(24)
-                .card()
-                .frame(maxWidth: 560)
             }
             .pageWidth()
             .padding(.bottom, 40)
         }
         .dismissesKeyboardOnScroll()
-        .onAppear { draft = account.member }
-        .onChange(of: draft) { message = nil }
-        .onChange(of: pickedPhoto) { loadPhoto() }
+        .task { await account.restore() } // 開啟 App 時連不上，進來時再試一次
+    }
+}
+
+private struct ProfileEditor: View {
+    @Environment(\.palette) private var palette
+    @Environment(AccountStore.self) private var account
+    let member: Member
+
+    @State private var name: String
+    @State private var email: String
+    /// 按過儲存後才顯示欄位錯誤，剛打開時不會滿江紅。
+    @State private var showsErrors = false
+    @State private var isSaving = false
+    @State private var isSaved = false
+    @State private var problem: String?
+
+    /// 正在上傳或移除的圖片。
+    @State private var busySlot: ImageSlot?
+    @State private var imageProblem: (slot: ImageSlot, text: String)?
+
+    init(member: Member) {
+        self.member = member
+        _name = State(initialValue: member.name)
+        _email = State(initialValue: member.email)
     }
 
-    // MARK: - 頭像
+    var body: some View {
+        VStack(spacing: 0) {
+            VStack(spacing: 28) {
+                avatar
+                fields
+            }
+            .padding(24)
+            Divider().overlay(palette.hairline)
+            seals.padding(24)
+        }
+        .card()
+        .frame(maxWidth: 640)
+        .onChange(of: [name, email]) { isSaved = false }
+    }
+
+    // MARK: - 圖片
 
     private var avatar: some View {
         VStack(spacing: 8) {
-            AvatarView(member: draft, size: 132)
-            PhotosPicker(selection: $pickedPhoto, matching: .images) {
+            AvatarView(member: member, size: 132)
+            PhotoButton(label: "更換頭像", onPick: { upload($0, to: .avatar) }) {
                 Text("更換頭像")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(palette.ink)
@@ -58,101 +85,180 @@ struct ProfileView: View {
                     .background(palette.surfaceSunken, in: .capsule)
                     .contentShape(.capsule)
             }
-            .buttonStyle(.plain)
             .padding(.top, 8)
-            if draft.avatar != nil {
-                textButton("移除圖片") { draft.avatar = nil }
+            if member.avatarUrl != nil {
+                textButton("移除圖片") { remove(.avatar) }
+            }
+            if let imageProblem, imageProblem.slot == .avatar { ProblemText(text: imageProblem.text) }
+        }
+        .frame(maxWidth: .infinity)
+        .opacity(busySlot == .avatar ? 0.5 : 1)
+        .disabled(busySlot != nil)
+    }
+
+    private var seals: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("印章")
+                .font(.brush(size: 20, relativeTo: .title3))
+                .foregroundStyle(palette.ink)
+                .accessibilityAddTraits(.isHeader)
+            Text("選好圖片就會儲存。請把圖片裁到只剩印章，白底或透明底都可以。")
+                .font(.subheadline)
+                .foregroundStyle(palette.ink3)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 124), spacing: 12, alignment: .top)], spacing: 20) {
+                ForEach(SealKind.allCases) { kind in seal(kind) }
+            }
+            .padding(.top, 16)
+            if let imageProblem, imageProblem.slot != .avatar {
+                ProblemText(text: imageProblem.text).padding(.top, 8)
+            }
+        }
+        .disabled(busySlot != nil)
+    }
+
+    private func seal(_ kind: SealKind) -> some View {
+        let path = member.seals[kind]
+        let action = path == nil ? "上傳" : "更換"
+        let shape = RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
+        return VStack(spacing: 2) {
+            Group {
+                if let path { FittedSeal(url: APIClient.imageURL(path)) } else { Color.clear }
+            }
+            .padding(10)
+            .frame(width: 104, height: 104)
+            .background(Pigment.sheet, in: shape)
+            .overlay { shape.strokeBorder(palette.hairline) }
+            .accessibilityHidden(true)
+
+            Text(kind.label)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(palette.ink)
+                .padding(.top, 8)
+            Text(kind.hint)
+                .font(.caption)
+                .foregroundStyle(palette.ink3)
+                .multilineTextAlignment(.center)
+            // 字級放大時排不下，改成直排
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 0) { sealButtons(kind, action: action, canRemove: path != nil) }
+                VStack(spacing: 0) { sealButtons(kind, action: action, canRemove: path != nil) }
             }
         }
         .frame(maxWidth: .infinity)
+        .opacity(busySlot == .seal(kind) ? 0.5 : 1)
     }
 
-    private func loadPhoto() {
-        guard let item = pickedPhoto else { return }
-        pickedPhoto = nil // 允許再次選擇同一張
+    @ViewBuilder
+    private func sealButtons(_ kind: SealKind, action: String, canRemove: Bool) -> some View {
+        PhotoButton(label: action + kind.label, onPick: { upload($0, to: .seal(kind)) }) {
+            Text(action)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(palette.seal)
+                .fixedSize()
+                .padding(.horizontal, 10)
+                .frame(minHeight: Layout.tapTarget)
+                .contentShape(.rect)
+        }
+        if canRemove {
+            textButton("移除") { remove(.seal(kind)) }
+                .accessibilityLabel("移除\(kind.label)")
+        }
+    }
+
+    private func upload(_ photo: PhotosPickerItem, to slot: ImageSlot) {
+        change(slot) {
+            guard let data = try? await photo.loadTransferable(type: Data.self),
+                  let image = slot == .avatar ? ImageEncoder.avatar(data) : ImageEncoder.seal(data)
+            else { return "無法讀取這張圖片，請換一張試試。" }
+            return await account.upload(image, to: slot)
+        }
+    }
+
+    private func remove(_ slot: ImageSlot) {
+        change(slot) { await account.removeImage(slot) }
+    }
+
+    /// work 回傳失敗的原因。
+    private func change(_ slot: ImageSlot, work: @escaping () async -> String?) {
+        busySlot = slot
+        imageProblem = nil
         Task {
-            if let data = try? await item.loadTransferable(type: Data.self), let avatar = AvatarEncoder.encode(data) {
-                draft.avatar = avatar
-            } else {
-                message = Message(text: "無法讀取這張圖片，請換一張試試。", isError: true)
-            }
+            if let reason = await work() { imageProblem = (slot, reason) }
+            busySlot = nil
         }
     }
 
     // MARK: - 欄位
 
-    private var displayNameError: String? {
-        let name = draft.displayName.trimmingCharacters(in: .whitespacesAndNewlines)
-        if name.isEmpty { return "請輸入顯示名稱" }
-        return name.count > 20 ? "最多 20 個字" : nil
-    }
+    private var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
 
-    private var fullNameError: String? {
-        draft.fullName.trimmingCharacters(in: .whitespacesAndNewlines).count > 40 ? "最多 40 個字" : nil
+    private var nameError: String? {
+        if trimmedName.isEmpty { return "請輸入姓名" }
+        return trimmedName.count > 45 ? "最多 45 個字" : nil
     }
 
     private var emailError: String? {
-        draft.email.wholeMatch(of: #/[^\s@]+@[^\s@]+/#) == nil ? "請輸入有效的電子郵件" : nil
+        email.wholeMatch(of: #/[^\s@]+@[^\s@]+/#) == nil ? "請輸入有效的電子郵件" : nil
     }
 
-    private var fields: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            field("顯示名稱", text: $draft.displayName, error: displayNameError)
-            field("姓名", text: $draft.fullName, error: fullNameError)
-                #if !os(macOS)
-                .textContentType(.name)
-                #endif
-            field("電子郵件", text: $draft.email, error: emailError)
-                .autocorrectionDisabled()
-                #if !os(macOS)
-                .textContentType(.emailAddress)
-                .keyboardType(.emailAddress)
-                .textInputAutocapitalization(.never)
-                #endif
+    private var isChanged: Bool { name != member.name || email != member.email }
 
+    private var fields: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            LabeledField(label: "帳號", note: member.kind.label) {
+                Text(member.account).foregroundStyle(palette.ink2)
+            }
+            LabeledField(label: "姓名", error: showsErrors ? nameError : nil, note: member.canRename ? nil : "貢獻以姓名統計，要改名請找管理者") {
+                if member.canRename {
+                    TextField("姓名", text: $name, prompt: Text(verbatim: ""))
+                        #if !os(macOS)
+                        .textContentType(.name)
+                        #endif
+                } else {
+                    Text(name).foregroundStyle(palette.ink2)
+                }
+            }
+            LabeledField(label: "電子郵件", error: showsErrors ? emailError : nil) {
+                TextField("電子郵件", text: $email, prompt: Text(verbatim: ""))
+                    .autocorrectionDisabled()
+                    #if !os(macOS)
+                    .textContentType(.emailAddress)
+                    .keyboardType(.emailAddress)
+                    .textInputAutocapitalization(.never)
+                    #endif
+            }
+            if let problem { ProblemText(text: problem) }
             HStack(spacing: 8) {
                 Button("儲存", action: save)
                     .buttonStyle(SealButtonStyle(padding: 26))
+                    .disabled(isSaving)
                 textButton("取消變更") {
-                    draft = account.member
+                    name = member.name
+                    email = member.email
                     showsErrors = false
+                    problem = nil
                 }
-                .disabled(draft == account.member)
-                .opacity(draft == account.member ? 0.45 : 1)
-                if let message {
-                    HStack(spacing: 4) {
-                        if !message.isError { Image(systemName: "checkmark") }
-                        Text(message.text)
-                    }
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(message.isError ? palette.danger : palette.seal)
+                .disabled(!isChanged)
+                .opacity(isChanged ? 1 : 0.45)
+                if isSaved {
+                    Label("已儲存", systemImage: "checkmark")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(palette.seal)
                 }
             }
         }
     }
 
-    private func field(_ label: String, text: Binding<String>, error: String?) -> some View {
-        let error = showsErrors ? error : nil
-        return VStack(alignment: .leading, spacing: 6) {
-            Text(label)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(palette.ink2)
-                .accessibilityHidden(true)
-            TextField(label, text: text, prompt: Text(verbatim: ""))
-                .textFieldStyle(.plain)
-                .labelsHidden()
-                .padding(.horizontal, 14)
-                .frame(minHeight: 46)
-                .background(palette.surfaceSunken, in: .rect(cornerRadius: Radius.sm, style: .continuous))
-                .overlay {
-                    if error != nil {
-                        RoundedRectangle(cornerRadius: Radius.sm, style: .continuous).strokeBorder(palette.danger)
-                    }
-                }
-            Text(error ?? " ")
-                .font(.caption)
-                .foregroundStyle(palette.danger)
-                .accessibilityHidden(error == nil)
+    private func save() {
+        showsErrors = nameError != nil || emailError != nil
+        guard !showsErrors else { return }
+        isSaving = true
+        problem = nil
+        name = trimmedName
+        Task {
+            problem = await account.save(name: name, email: email)
+            isSaved = problem == nil
+            isSaving = false
         }
     }
 
@@ -161,25 +267,31 @@ struct ProfileView: View {
             Text(title)
                 .font(.subheadline)
                 .foregroundStyle(palette.ink3)
+                .fixedSize()
                 .padding(.horizontal, 10)
                 .frame(minHeight: Layout.tapTarget)
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
     }
+}
 
-    private func save() {
-        guard displayNameError == nil, fullNameError == nil, emailError == nil else {
-            showsErrors = true
-            return
-        }
-        showsErrors = false
-        var member = draft
-        member.displayName = member.displayName.trimmingCharacters(in: .whitespacesAndNewlines)
-        member.fullName = member.fullName.trimmingCharacters(in: .whitespacesAndNewlines)
-        account.member = member
-        draft = member
-        // draft 的 onChange 會清掉訊息，等它跑完再顯示
-        Task { message = Message(text: "已儲存") }
+/// 點一下從相簿選一張圖片。
+private struct PhotoButton<Content: View>: View {
+    let label: String
+    let onPick: (PhotosPickerItem) -> Void
+    @ViewBuilder let content: Content
+
+    @State private var picked: PhotosPickerItem?
+
+    var body: some View {
+        PhotosPicker(selection: $picked, matching: .images) { content }
+            .buttonStyle(.plain)
+            .accessibilityLabel(label)
+            .onChange(of: picked) {
+                guard let photo = picked else { return }
+                picked = nil // 允許再次選擇同一張
+                onPick(photo)
+            }
     }
 }

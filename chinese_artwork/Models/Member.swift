@@ -7,12 +7,63 @@
 
 import Foundation
 
-struct Member: Codable, Equatable {
-    var displayName = "李小明"
-    var fullName = "李小明"
-    var email = "xiaoming.li@example.com"
-    /// 256×256 的 JPEG；沒有則顯示名字首字。
-    var avatar: Data?
+/// 登入中的帳號，會員與藝術家共用；圖片是後端的路徑，沒有時為 nil。
+struct Member: Decodable, Equatable {
+    enum Kind: String, Decodable {
+        case member, artist
+
+        var label: String { self == .artist ? "藝術家" : "會員" }
+    }
+
+    let kind: Kind
+    let account: String
+    let name: String
+    let email: String
+    /// 藝術家的貢獻以姓名統計，不能自行改名。
+    let canRename: Bool
+    let avatarUrl: String?
+    let seals: Seals
+
+    struct Seals: Decodable, Equatable {
+        let opening: String?
+        let corner: String?
+        let studio: String?
+        let name: String?
+
+        subscript(kind: SealKind) -> String? {
+            switch kind {
+            case .opening: opening
+            case .corner: corner
+            case .studio: studio
+            case .name: name
+            }
+        }
+    }
+}
+
+/// 四種印章；原始值是後端 API 的名稱。
+enum SealKind: String, CaseIterable, Identifiable {
+    case opening, corner, studio, name
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .opening: "引首章"
+        case .corner: "壓角章"
+        case .studio: "落款章"
+        case .name: "姓名章"
+        }
+    }
+
+    var hint: String {
+        switch self {
+        case .opening: "第 1、2 格之間的右側"
+        case .corner: "倒數第 2、3 格之間的右側"
+        case .studio: "齋號或字號，在落款的最後"
+        case .name: "在落款章的下方"
+        }
+    }
 }
 
 /// 紙張：集字格（宣紙）或春聯（紅紙）。
@@ -79,6 +130,15 @@ enum CellRatio: Double, Codable, CaseIterable, Identifiable {
     }
 }
 
+/// 落款的行數。
+enum SignatureLines: Int, Codable, CaseIterable, Identifiable {
+    case one = 1
+    case two = 2
+
+    var id: Int { rawValue }
+    var label: String { self == .one ? "一行" : "二行" }
+}
+
 /// 集字格與春聯的設定。集字格直書由右至左，最左一列的下方可留白（落款）。
 struct GridSettings: Codable, Equatable {
     static let columnRange = 1...12
@@ -97,10 +157,25 @@ struct GridSettings: Codable, Equatable {
     var showsCenterLine = true
     var ratio = CellRatio.square
 
+    /// 在空白行寫落款的小字；還沒有留空白時先留幾行。
+    var signature = false {
+        didSet {
+            if signature, emptyRows == 0 { emptyRows = min(GridSettings().emptyRows, rows) }
+        }
+    }
+    var signatureLines = SignatureLines.one
+    /// 落款沒有格子，只能選擇是否畫中心虛線。
+    var showsSignatureLine = true
+    /// 蓋上登入帳號的印章。
+    var stampsSeals = true
+
     var couplet = CoupletKind.triple
     var banner = BannerLength.four
     /// 四字春聯的幅數。
     var strips = 4
+
+    /// 春聯沒有落款。
+    var hasSignature: Bool { paper == .grid && signature }
 
     init() {}
 
@@ -114,6 +189,10 @@ struct GridSettings: Codable, Equatable {
         guide = try values.decodeIfPresent(GuideStyle.self, forKey: .guide) ?? guide
         showsCenterLine = try values.decodeIfPresent(Bool.self, forKey: .showsCenterLine) ?? showsCenterLine
         ratio = try values.decodeIfPresent(CellRatio.self, forKey: .ratio) ?? ratio
+        signature = try values.decodeIfPresent(Bool.self, forKey: .signature) ?? signature
+        signatureLines = try values.decodeIfPresent(SignatureLines.self, forKey: .signatureLines) ?? signatureLines
+        showsSignatureLine = try values.decodeIfPresent(Bool.self, forKey: .showsSignatureLine) ?? showsSignatureLine
+        stampsSeals = try values.decodeIfPresent(Bool.self, forKey: .stampsSeals) ?? stampsSeals
         couplet = try values.decodeIfPresent(CoupletKind.self, forKey: .couplet) ?? couplet
         banner = try values.decodeIfPresent(BannerLength.self, forKey: .banner) ?? banner
         strips = try values.decodeIfPresent(Int.self, forKey: .strips) ?? strips

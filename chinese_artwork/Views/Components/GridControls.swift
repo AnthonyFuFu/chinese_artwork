@@ -2,7 +2,7 @@
 //  GridControls.swift
 //  chinese_artwork
 //
-//  集字格與春聯的調整項目；字典的面板與帳號設定共用。
+//  集字格與春聯的調整項目；字典的面板與設定頁共用。
 //
 
 import SwiftUI
@@ -30,15 +30,19 @@ struct GridControls: View {
             SegmentedChoice(options: GuideStyle.allCases, label: \.label, selection: $settings.guide)
         }
         if settings.guide == .none {
-            Toggle("中心虛線", isOn: $settings.showsCenterLine)
-                .font(.subheadline)
-                .foregroundStyle(palette.ink2)
-                .tint(palette.seal)
-                .padding(.trailing, 2)
+            toggle("中心虛線", isOn: $settings.showsCenterLine)
         }
         row("寬高比") {
             SegmentedChoice(options: CellRatio.allCases, label: \.label, selection: $settings.ratio)
         }
+        toggle("落款", isOn: $settings.signature)
+        if settings.signature {
+            row("落款行數") {
+                SegmentedChoice(options: SignatureLines.allCases, label: \.label, selection: $settings.signatureLines)
+            }
+            toggle("落款虛線", isOn: $settings.showsSignatureLine)
+        }
+        toggle("印章", isOn: $settings.stampsSeals)
     }
 
     @ViewBuilder
@@ -58,6 +62,14 @@ struct GridControls: View {
             stepper("幅數", value: $settings.strips, range: GridSettings.stripRange)
             hint("每四個字一幅，由右至左排列。")
         }
+    }
+
+    private func toggle(_ label: String, isOn: Binding<Bool>) -> some View {
+        Toggle(label, isOn: isOn)
+            .font(.subheadline)
+            .foregroundStyle(palette.ink2)
+            .tint(palette.seal)
+            .padding(.trailing, 2)
     }
 
     private func stepper(_ label: String, value: Binding<Int>, range: ClosedRange<Int>) -> some View {

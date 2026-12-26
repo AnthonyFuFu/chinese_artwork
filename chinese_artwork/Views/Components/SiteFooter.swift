@@ -41,6 +41,7 @@ struct SiteFooter: View {
                     link("藝術詞典") { router.showDictionary() }
                     link("詩詞選字") { router.showDictionary(.poetry) }
                     link("春聯選字") { router.showDictionary(.couplets) }
+                    link("月份雅稱") { router.showDictionary(.aliases) }
                 }
             }
 

@@ -2,7 +2,7 @@
 //  FormControls.swift
 //  chinese_artwork
 //
-//  設定用的小元件：加減數字與分段選擇，帳號設定與集字格共用。
+//  設定用的小元件：加減數字與分段選擇，設定頁與集字格共用。
 //
 
 import SwiftUI

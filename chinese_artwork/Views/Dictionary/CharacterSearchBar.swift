@@ -9,7 +9,10 @@ import SwiftUI
 
 struct CharacterSearchBar: View {
     @Environment(\.palette) private var palette
-    @Environment(CharacterStore.self) private var store
+    /// 正文或落款的文字。
+    let store: CharacterStore
+    /// 正文與落款的切換；沒有開啟落款時為 nil。
+    let part: Binding<WritingPart>?
     @Environment(ContentStore.self) private var content
 
     /// 按下「查字」才送出，輸入法選字途中不會一直換結果。
@@ -18,9 +21,14 @@ struct CharacterSearchBar: View {
 
     var body: some View {
         VStack(spacing: 4) {
+            if let part {
+                SegmentedChoice(options: WritingPart.allCases, label: \.rawValue, selection: part)
+                    .frame(maxWidth: 420)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass").foregroundStyle(palette.ink3)
-                TextField("輸入想寫的字", text: $draft)
+                TextField(part?.wrappedValue == .signature ? "輸入落款的字" : "輸入想寫的字", text: $draft)
                     .textFieldStyle(.plain)
                     .focused($isFocused)
                     .submitLabel(.search)
@@ -44,6 +52,7 @@ struct CharacterSearchBar: View {
         .padding(8)
         .glassPanel(in: .rect(cornerRadius: Radius.xl, style: .continuous))
         .onChange(of: store.query, initial: true) { draft = store.query }
+        .onChange(of: part?.wrappedValue) { draft = store.query }
     }
 
     private func search() {

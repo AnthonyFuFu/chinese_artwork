@@ -12,6 +12,7 @@ import SwiftUI
 struct ContentView: View {
     @Environment(ThemeStore.self) private var theme
     @Environment(AppRouter.self) private var router
+    @Environment(AccountStore.self) private var account
 
     var body: some View {
         @Bindable var router = router
@@ -40,6 +41,7 @@ struct ContentView: View {
         // 介面只有繁體中文，固定用繁體中文的排版規則
         .typesettingLanguage(.init(languageCode: .chinese, script: .hanTraditional, region: .taiwan))
         .preferredColorScheme(palette.isDark ? .dark : .light)
+        .task { await account.restore() }
     }
 }
 

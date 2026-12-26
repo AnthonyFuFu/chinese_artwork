@@ -9,35 +9,43 @@ import SwiftUI
 
 struct DictionaryView: View {
     @Environment(\.palette) private var palette
-    @Environment(CharacterStore.self) private var store
+    @Environment(CharacterStore.self) private var characters
     @Environment(AccountStore.self) private var account
     @Environment(AppRouter.self) private var router
 
+    @Environment(\.openRoute) private var openRoute
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     @State private var isGridPresented = false
 
     private var gridSettings: GridSettings { router.adjustedGrid ?? account.gridDefaults }
+    private var isSigning: Bool { gridSettings.hasSignature && router.writingPart == .signature }
+    /// 正在查的文字：正文或落款。
+    private var store: CharacterStore { isSigning ? router.signature : characters }
 
     private let examples = ["永字八法", "天地玄黃", "上善若水"]
 
     var body: some View {
+        @Bindable var router = router
         let paper = PaperLayout(gridSettings)
+        let hasSignature = gridSettings.hasSignature
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 16, pinnedViews: .sectionHeaders) {
                 header
                 Section {
-                    if store.characters.isEmpty {
+                    if isSigning, store.query.isEmpty {
+                        signatureEmptyState
+                    } else if store.characters.isEmpty {
                         emptyState
                     } else if store.isReady {
-                        results(on: paper)
+                        results(in: isSigning ? paper.signature : paper.cells)
                     } else if store.hasFailed {
                         LoadFailedView { Task { await store.loadGlyphs() } }
                     } else {
                         LoadingView()
                     }
                 } header: {
-                    CharacterSearchBar()
+                    CharacterSearchBar(store: store, part: hasSignature ? $router.writingPart : nil)
                 }
             }
             .pageWidth()
@@ -46,7 +54,11 @@ struct DictionaryView: View {
         .dismissesKeyboardOnScroll()
         .safeAreaInset(edge: .bottom) {
             if !isGridPresented {
-                PoemGridBar(paper: gridSettings.paper, glyphs: store.selections, capacity: paper.cells.count) {
+                PoemGridBar(
+                    paper: gridSettings.paper,
+                    glyphs: characters.selections + (hasSignature ? router.signature.selections : []),
+                    capacity: paper.cells.count + paper.signature.count
+                ) {
                     isGridPresented = true
                 }
                 .padding(.leading, Layout.gutter)
@@ -56,18 +68,41 @@ struct DictionaryView: View {
         }
         .dictionarySections()
         .pageChrome()
-        .task(id: store.query) { await store.loadGlyphs() }
+        .task(id: characters.query) { await characters.loadGlyphs() }
+        .task(id: router.signature.query) { await router.signature.loadGlyphs() }
         .poemGridPanel(isPresented: $isGridPresented, isCompact: sizeClass == .compact) {
             PoemGridPanel(
                 layout: paper,
-                glyphs: store.selections,
-                settings: Binding { gridSettings } set: { router.adjustedGrid = $0 },
-                isPresented: $isGridPresented
+                glyphs: characters.selections,
+                signature: router.signature.selections,
+                settings: Binding { gridSettings } set: { settings in
+                    // 剛開啟落款，接著就要輸入落款的字
+                    if settings.signature, !gridSettings.signature { router.writingPart = .signature }
+                    router.adjustedGrid = settings
+                },
+                isPresented: $isGridPresented,
+                onSign: {
+                    router.writingPart = .signature
+                    if coversResults { isGridPresented = false }
+                },
+                onAccount: {
+                    isGridPresented = false
+                    openRoute(.profile)
+                }
             ) {
                 isGridPresented = false
                 router.showDictionary(.couplets)
             }
         }
+    }
+
+    /// 集字格打開時蓋住字形，而不是停靠在右側。
+    private var coversResults: Bool {
+        #if os(visionOS)
+        true
+        #else
+        sizeClass == .compact
+        #endif
     }
 
     private var header: some View {
@@ -91,14 +126,14 @@ struct DictionaryView: View {
         }
     }
 
-    private func results(on paper: PaperLayout) -> some View {
+    private func results(in cells: [PaperLayout.Cell]) -> some View {
         let selections = store.selections
         return LazyVStack(spacing: 0) {
             ForEach(store.results) { result in
                 if result.index > 0 { Divider().overlay(palette.hairline) }
                 CharacterRow(
                     result: result,
-                    position: result.index < paper.cells.count ? paper.cells[result.index].label : nil,
+                    position: result.index < cells.count ? cells[result.index].label : nil,
                     selectedID: selections[result.index]?.id,
                     isFiltered: !store.categories.isEmpty
                 ) { glyph in
@@ -107,6 +142,22 @@ struct DictionaryView: View {
             }
         }
         .card()
+    }
+
+    private var signatureEmptyState: some View {
+        VStack(spacing: 0) {
+            Text("落款要寫什麼？")
+                .font(.brush(size: 22, relativeTo: .title2))
+                .foregroundStyle(palette.ink)
+            Text("在上方輸入日期、姓名等小字，會寫在集字格的空白行")
+                .font(.subheadline)
+                .foregroundStyle(palette.ink3)
+                .padding(.vertical, 8)
+            shortcut("找月份與節日的雅稱", to: .aliases)
+        }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+        .padding(.top, 88)
     }
 
     private var emptyState: some View {

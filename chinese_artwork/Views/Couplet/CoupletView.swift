@@ -78,7 +78,7 @@ struct CoupletView: View {
             .background(palette.surfaceSunken, in: .capsule)
 
             if !types.isEmpty {
-                pills(types, none: "全部", font: .subheadline.weight(.medium), selection: $router.coupletType)
+                SealPills(options: [nil] + types.map(Optional.some), label: { $0 ?? "全部" }, selection: $router.coupletType)
             }
         }
         .padding(8)
@@ -92,32 +92,13 @@ struct CoupletView: View {
             Text("搭配橫批")
                 .font(.subheadline)
                 .foregroundStyle(palette.ink3)
-            pills(banners, none: "不指定", font: .brush(size: 16, relativeTo: .subheadline), selection: $router.coupletBanner)
+            SealPills(
+                options: [nil] + banners.map(Optional.some),
+                label: { $0 ?? "不指定" },
+                font: .brush(size: 16, relativeTo: .subheadline),
+                selection: $router.coupletBanner
+            )
         }
-    }
-
-    /// 可橫向捲動的單選；第一個選項代表 nil。
-    private func pills(_ options: [String], none: String, font: Font, selection: Binding<String?>) -> some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 2) {
-                ForEach([nil] + options.map(Optional.some), id: \.self) { option in
-                    let isActive = option == selection.wrappedValue
-                    Button { selection.wrappedValue = option } label: {
-                        Text(option ?? none)
-                            .font(font)
-                            .foregroundStyle(isActive ? palette.onSeal : palette.ink2)
-                            .fixedSize()
-                            .padding(.horizontal, 13)
-                            .frame(minHeight: 40)
-                            .background(isActive ? palette.seal : .clear, in: .capsule)
-                            .contentShape(.capsule)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(isActive ? .isSelected : [])
-                }
-            }
-        }
-        .scrollIndicators(.hidden)
     }
 
     private func write(_ couplet: Couplet) {

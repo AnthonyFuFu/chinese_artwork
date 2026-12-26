@@ -2,7 +2,7 @@
 //  DictionaryTab.swift
 //  chinese_artwork
 //
-//  字典分頁：上方切換字典、部首、詩詞與春聯。
+//  字典分頁：上方切換字典、部首、詩詞、春聯與雅稱。
 //
 
 import SwiftUI
@@ -16,6 +16,7 @@ struct DictionaryTab: View {
         case .radicals: RadicalView().dictionarySections().pageChrome()
         case .poetry: PoetryView().dictionarySections().pageChrome()
         case .couplets: CoupletView().dictionarySections().pageChrome()
+        case .aliases: AliasView().dictionarySections().pageChrome()
         }
     }
 }
@@ -34,7 +35,7 @@ private struct DictionarySectionPicker: View {
         @Bindable var router = router
 
         SegmentedChoice(options: DictionarySection.allCases, label: \.rawValue, selection: $router.dictionarySection)
-            .frame(maxWidth: 320)
+            .frame(maxWidth: 400)
             .padding(4)
             .glassPanel(in: .capsule)
             .padding(.vertical, 4)

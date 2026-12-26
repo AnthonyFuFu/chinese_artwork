@@ -46,6 +46,8 @@ final class ContentStore {
     let dynasties = Remote<[Dynasty]> { try await APIClient.get("poetry") }
     /// 春聯、橫批與四字吉語。
     let couplets = Remote<[Couplet]> { try await APIClient.get("couplet") }
+    /// 月份、季節、節氣與每一天的雅稱，已依時間排好。
+    let aliases = Remote<[AliasGroup]> { try await APIClient.get("month-alias") }
     /// 字典收錄的書體。
     let scriptStyles = Remote<[String]> { try await APIClient.get("dictionary/styles") }
     let radicals = Remote<RadicalIndex> { RadicalIndex(radicals: try await APIClient.get("dictionary/radicals")) }
