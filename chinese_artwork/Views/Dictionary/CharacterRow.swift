@@ -16,6 +16,7 @@ struct CharacterRow: View {
     /// 是否正以書體篩選，用於沒有字形時的說明。
     let isFiltered: Bool
     let onSelect: (Glyph) -> Void
+    @State private var tileWidth = GlyphTile.maxWidth
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -42,15 +43,19 @@ struct CharacterRow: View {
                     .padding(.vertical, 8)
             } else {
                 ScrollView(.horizontal) {
-                    LazyHStack(spacing: 12) {
+                    LazyHStack(spacing: tileWidth < GlyphTile.maxWidth ? 8 : 12) {
                         ForEach(result.glyphs) { glyph in
-                            GlyphTile(glyph: glyph, isSelected: glyph.id == selectedID) { onSelect(glyph) }
+                            GlyphTile(glyph: glyph, isSelected: glyph.id == selectedID, width: tileWidth) { onSelect(glyph) }
                         }
                     }
                 }
                 .contentMargins(.horizontal, 14, for: .scrollContent)
                 .scrollIndicators(.hidden)
-                .frame(height: 148)
+                .frame(height: tileWidth + 32)
+                // 手機上縮小，讓一開始就完整看到 3 個字形，並露出下一個的邊緣
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
+                    tileWidth = max(60, min(GlyphTile.maxWidth, (width - 14 - 16) / 3 - 8))
+                }
             }
         }
         .padding(.vertical, 14)
@@ -58,9 +63,12 @@ struct CharacterRow: View {
 }
 
 private struct GlyphTile: View {
+    static let maxWidth: CGFloat = 116
+
     @Environment(\.palette) private var palette
     let glyph: Glyph
     let isSelected: Bool
+    let width: CGFloat
     let action: () -> Void
 
     var body: some View {
@@ -76,7 +84,7 @@ private struct GlyphTile: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             }
             .padding(6)
-            .frame(width: 116, height: 146)
+            .frame(width: width, height: width + 30)
             .background(palette.surface, in: shape)
             .overlay {
                 shape.strokeBorder(isSelected ? palette.seal : palette.hairline, lineWidth: isSelected ? 2 : 1)
@@ -93,8 +101,8 @@ private struct GlyphTile: View {
 
     /// 米字格宣紙上的字樣。
     private var sample: some View {
-        GlyphImage(glyph: glyph, size: 86)
-            .frame(width: 104, height: 104)
+        GlyphImage(glyph: glyph, size: (width - 12) * 0.83)
+            .frame(width: width - 12, height: width - 12)
             .background { DiagonalLines().stroke(palette.seal.opacity(0.12)) }
             .background { GuideLines(style: .cross).stroke(palette.seal.opacity(0.16)) }
             .background(Pigment.slip)
