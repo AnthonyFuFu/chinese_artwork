@@ -30,5 +30,6 @@ DerivedData/
 Pods/
 Carthage/Build/
 
-# Claude Code 本機設定
-.claude/
+# Claude Code 本機設定（開發規範 rules 要進 Git）
+.claude/*
+!.claude/rules/

@@ -2,6 +2,27 @@
 
 SwiftUI App，功能與設計對應網站 `chinese-artwork`（連字號）與 Android App `ChineseArtworkApp`，共用後端 `ChineseArtwork`。功能與資料夾說明見 `README.md`。
 
+## 開發憲法
+
+- View 只描述畫面，Store 保存狀態，Service 連線，Model 放規則與資料。一個檔案只做其中一件事。
+- 遵守 Apple 的操作習慣，優先使用系統元件；功能與規則和網站一致，外觀不必一模一樣。
+- 每個會讀取資料的畫面都要處理四種狀態：載入中、沒有資料、失敗、成功。四種都要實際看過。
+- 規範互相衝突時的順序：安全與資料正確、使用者能不能用（含無障礙）、效能、寫法一致。
+- 先用最簡單的做法。同樣的東西出現第二次才抽共用，真的有多種做法才用設計模式。
+- 新寫的程式必須符合規範。各份規範最後的「尚未達到」是舊程式的落差：改到那裡時提出來，由使用者決定要不要一起改；補好後刪掉那一行。
+
+各主題的規範，改到相關檔案時會自動載入；設計新功能前，先讀相關的幾份：
+
+- `.claude/rules/architecture.md`：系統設計：分層與資料流
+- `.claude/rules/components.md`：元件化、版型與導覽
+- `.claude/rules/state.md`：狀態管理
+- `.claude/rules/performance.md`：懶載入與效能
+- `.claude/rules/errors.md`：錯誤處理
+- `.claude/rules/adaptive-layout.md`：適應不同裝置（響應式設計）
+- `.claude/rules/accessibility.md`：無障礙設計
+- `.claude/rules/store-listing.md`：App 資訊（對應網站的 SEO 與 Meta）
+- `.claude/rules/testing.md`：測試
+
 ## 建置與檢查
 
 - 需要 macOS 與 Xcode 26.4 以上：`xcodebuild -project chinese_artwork.xcodeproj -scheme chinese_artwork -destination 'generic/platform=iOS Simulator' build`
@@ -14,17 +35,3 @@ SwiftUI App，功能與設計對應網站 `chinese-artwork`（連字號）與 An
 - `chinese_artwork/Resources/site_pages.json` 在三個專案各有一份，內容必須完全相同。
 - **先問再做**：push 每次都要使用者同意。
 - App 固定連到正式站（`Services/APIClient.swift`）。測試註冊、訊息與意見回報會寫進正式資料，要先告訴使用者。
-
-## 程式慣例
-
-- 資料夾是 file-system synchronized group，新增檔案會自動編譯，不用改 `project.pbxproj`。
-- 同一份程式要能在 iOS、iPadOS、macOS、visionOS 編譯；只有部分平台支援的 API 用 `#if os(...)` 包起來，參考 `Theme/Surfaces.swift`。
-- 專案預設在 `MainActor` 執行（`SWIFT_DEFAULT_ACTOR_ISOLATION`），耗時的工作要自己移到背景。
-- 狀態用 `@Observable` 的 Store，放在 `Stores/`，以 `@Environment` 取得；公開內容用 `ContentStore` 的 `Remote`，只載入一次且失敗可重試。
-- 連線失敗用 `reason(for:)` 顯示原因，不要只寫「發生錯誤」。
-- 登入的 Token 只存鑰匙圈（`SessionKeychain`），不能存 `UserDefaults`。
-
-## 畫面
-
-- 左右留白與最大寬度一律用 `.pageWidth()`，不另外寫數字；顏色從 `@Environment(\.palette)` 取得，不寫死。
-- 改畫面要看小尺寸 iPhone 與 iPad，確認標題與內容對齊；也要看放大字級。介面不使用 emoji。
